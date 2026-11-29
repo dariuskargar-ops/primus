@@ -644,6 +644,15 @@ try{localStorage.setItem(KEY+'-t','1');localStorage.removeItem(KEY+'-t')}catch(e
 if(st.onb)save();
 const inFrame=(()=>{try{return window.top!==window}catch(e){return true}})(),isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),isApp=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
 try{if(!inFrame&&navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+/* ---------- déménagement : l'ancien lien claude.ai envoie vers le vrai site, avec les données ---------- */
+const SITE='https://dariuskargar-ops.github.io/primus/';
+const isOld=inFrame&&/claudeusercontent\.com$/.test(location.hostname);
+async function packData(o){const js=JSON.stringify(o);try{if(typeof CompressionStream==='function'){const s=new Blob([js]).stream().pipeThrough(new CompressionStream('deflate-raw'));const u=new Uint8Array(await new Response(s).arrayBuffer());let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return 'z'+btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}}catch(e){}return 'j'+btoa(unescape(encodeURIComponent(js))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function unpackData(t){const k=t[0],b=atob(t.slice(1).replace(/-/g,'+').replace(/_/g,'/'));if(k==='j')return JSON.parse(decodeURIComponent(escape(b)));const u=Uint8Array.from(b,c=>c.charCodeAt(0));const s=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(s).text())}
+function showMove(){const o=document.createElement('div');o.id='move';o.style.cssText='position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto';
+o.innerHTML=`<div style="max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 36px) 22px 40px;text-align:center"><svg viewBox="0 0 64 64" width="84" height="84" aria-hidden="true"><use href="#logo"/></svg><h1 style="margin:18px 0 10px">Primus a un nouveau chez-lui</h1><p class="mute">Ici, ton iPhone efface tes données à chaque fois. Sur le nouveau Primus, elles restent pour de bon.</p><a id="mvgo" class="btn wide" href="${SITE}" target="_blank" rel="noopener" style="margin-top:24px;min-height:56px;font-size:18px;text-decoration:none">Ouvrir le nouveau Primus</a><div class="card" style="text-align:left;margin-top:22px"><h3>Ensuite, 3 gestes</h3><ol class="sm" style="margin-top:8px"><li>Dans Safari, touche <b>Partager</b> (le carré avec une flèche vers le haut).</li><li>Choisis <b>Sur l’écran d’accueil</b>, puis <b>Ajouter</b>.</li><li>Supprime cette ancienne icône Primus. Ouvre toujours la nouvelle.</li></ol>${st.onb?'<p class="mute sm">Tes données actuelles partent avec toi quand tu touches le bouton.</p>':''}</div></div>`;
+document.body.appendChild(o);if(st.onb)packData(st).then(t=>{const a=$('#mvgo');if(a)a.href=SITE+'#r='+t}).catch(()=>{})}
+async function takeData(){const m=/^#r=([A-Za-z0-9_\-]+)$/.exec(location.hash);if(!m||isOld)return;try{const o=await unpackData(m[1]);if(o&&o.user&&o.days&&!st.onb){st=fix(o);st.onb=true;migrate();save();applyTheme();$('#onb').classList.remove('open');tab='today';render();toast('Tes données sont là, bon retour '+(st.user.f||''))}}catch(e){}if(isApp||st.onb&&!isIOS)try{history.replaceState(null,'',location.pathname)}catch(e){}}
 
 /* ---------- calculs ---------- */
 const exById=id=>EX.find(e=>e.id===id)||st.sport.myEx.find(e=>e.id===id);
@@ -1553,7 +1562,7 @@ $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'&&sv!=='player'
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!sv)render()});
 
 applyTheme();render();
-if(!st.onb){$('#onb').classList.add('open');renderOnb()}else if(!st.help){hp=0;st.help=true;save();openSheet('help')}
+if(isOld)showMove();else{if(!st.onb){$('#onb').classList.add('open');renderOnb()}else if(!st.help){hp=0;st.help=true;save();openSheet('help')}takeData()}
 window.__primusOK=true;
 }
 </script>

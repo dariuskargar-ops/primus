@@ -1730,7 +1730,9 @@ function icsText(){const t=dk(),p=n=>String(n).padStart(2,'0'),dt=(d,m)=>d.repla
 st.rev.slots.filter(x=>x.d>=t&&tm(x.t)!==null).forEach(x=>{const a=tm(x.t),b=Math.min(1439,a+(x.dur||60));L.push('BEGIN:VEVENT','UID:primus-'+x.id+'@primus','DTSTAMP:'+now,'DTSTART:'+dt(x.d,a),'DTEND:'+dt(x.d,b),'SUMMARY:'+ex('Révisions : '+x.m),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ex('Révisions : '+x.m),'TRIGGER:-PT10M','END:VALARM','END:VEVENT')});
 st.rev.exams.filter(x=>x.d>=t).forEach(x=>{const n=addDays(x.d,1).replace(/-/g,'');L.push('BEGIN:VEVENT','UID:primus-exam-'+x.id+'@primus','DTSTAMP:'+now,'DTSTART;VALUE=DATE:'+x.d.replace(/-/g,''),'DTEND;VALUE=DATE:'+n,'SUMMARY:'+ex('Partiel : '+x.m),'END:VEVENT')});
 L.push('END:VCALENDAR');return L.join('\r\n')}
-async function icsExport(){const n=st.rev.slots.filter(x=>x.d>=dk()).length+st.rev.exams.filter(x=>x.d>=dk()).length;if(!n){toast('Ajoute d’abord des créneaux ou des partiels');return}const txt=icsText(),name='primus-revisions.ics';let f=null;try{f=new File([txt],name,{type:'text/calendar'})}catch(e){}
+async function icsExport(share){const n=st.rev.slots.filter(x=>x.d>=dk()).length+st.rev.exams.filter(x=>x.d>=dk()).length;if(!n){toast('Ajoute d’abord des créneaux ou des partiels');return}const txt=icsText(),name='primus-revisions.ics';let f=null;try{f=new File([txt],name,{type:'text/calendar'})}catch(e){}
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(ios&&!share){location.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(txt);return}
 if(f&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Primus · Révisions'});return}catch(e){if(e&&e.name==='AbortError')return}}
 const u=URL.createObjectURL(new Blob([txt],{type:'text/calendar'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);toast('Fichier calendrier téléchargé : ouvre-le pour l’ajouter')}
 V.revisions=()=>{const t=dk(),days=[...Array(7)].map((_,i)=>addDays(revWeek,i)),ex=st.rev.exams.slice().sort((a,b)=>a.d<b.d?-1:1);
@@ -1744,7 +1746,7 @@ h+=`<section class="card"><h3>Organiser mes révisions</h3><p class="mute sm">Pr
 <div class="row2"><div class="lab" style="margin:0">Heures par jour<div class="step"><button data-act="hpd" data-d="-1" aria-label="Moins">−</button><b>${st.rev.hpd}</b><button data-act="hpd" data-d="1" aria-label="Plus">+</button></div></div><label class="lab" style="margin:0">Je commence à<input id="rs0" type="time" value="${esc(st.rev.startH)}"></label></div>
 <p class="lab" style="margin:8px 0 4px">Jours sans révision</p><div class="chips wrap">${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map((n,i)=>`<button class="chip ${st.rev.off.includes(i)?'on':''}" data-act="off" data-i="${i}">${n}</button>`).join('')}</div>
 <button class="btn wide" data-act="plan" style="margin-top:10px">Organiser mes révisions</button></section>`;
-h+=`<section class="card"><h3>📅 Ajouter à mon calendrier</h3><p class="mute sm">Envoie tes créneaux à venir et tes partiels dans le calendrier de ton téléphone (iPhone, Google Agenda…), avec un rappel 10 min avant chaque créneau.</p><button class="btn ghost wide" data-act="ics" style="margin-top:8px">Ajouter à mon calendrier</button><p class="mute sm" style="margin-top:6px">Sur iPhone : choisis « Calendrier » ou ouvre le fichier, puis « Tout ajouter ». Si tu changes tes créneaux, refais-le.</p></section>`;
+h+=`<section class="card"><h3>📅 Ajouter à mon calendrier</h3><p class="mute sm">Envoie tes créneaux à venir et tes partiels dans le calendrier de ton téléphone (iPhone, Google Agenda…), avec un rappel 10 min avant chaque créneau.</p><button class="btn ghost wide" data-act="ics" style="margin-top:8px">Ajouter à mon calendrier</button><p class="mute sm" style="margin-top:6px">Sur iPhone, l’écran du Calendrier s’ouvre : touche « Tout ajouter ». Si tu changes tes créneaux, refais-le.</p><button class="btn sm ghost" data-act="icsShare" style="margin-top:4px">Ça ne s’ouvre pas ? Envoyer le fichier</button></section>`;
 return h};
 function plan(){const RV=st.rev,t=dk(),now=new Date();let start=t;const sh=tm(RV.startH)??1080;if(now.getHours()*60+now.getMinutes()>sh)start=addDays(t,1);
 const ex=RV.exams.filter(e=>e.d>start);if(!ex.length){toast('Ajoute d’abord un partiel à venir');return}
@@ -2115,6 +2117,7 @@ case 'rcell':revDay=D.d;revHour=+D.h;render();{const a=$('#addd');if(a){a.scroll
 case 'slot':{const s=st.rev.slots.find(x=>x.id===D.id);if(s){s.done=!s.done;save();render()}break}
 case 'delSlot':st.rev.slots=st.rev.slots.filter(x=>x.id!==D.id);save();render();break;
 case 'ics':icsExport();break;
+case 'icsShare':icsExport(true);break;
 case 'addSlot':{const m=$('#sm').value.trim(),t=$('#sh').value,du=+$('#sd').value;if(!m||tm(t)===null){toast('Indique la matière et l’heure');break}st.rev.slots.push({id:uid(),d:revDay,t,dur:du,m:m.slice(0,30),done:false,auto:false});revHour=null;save();render();toast('Créneau ajouté');break}
 case 'addExam':{const m=$('#em').value.trim(),d=$('#ed').value;if(!m||!/^\d{4}-\d{2}-\d{2}$/.test(d)){toast('Indique la matière et la date');break}if(d<today){toast('Choisis une date à venir');break}st.rev.exams.push({id:uid(),m:m.slice(0,30),d});save();revDay=d;revWeek=monday(d);render();toast('Partiel ajouté');break}
 case 'delExam':st.rev.exams=st.rev.exams.filter(x=>x.id!==D.id);save();render();break;

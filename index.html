@@ -805,7 +805,7 @@ return null}
 function save(){try{const j=JSON.stringify(st);localStorage.setItem(KEY,j);if(st.onb)localStorage.setItem(KEY+'-bak',j)}catch(e){canStore=false}}
 function fix(o){const f=fresh();for(const k in f){if(o[k]===undefined||o[k]===null&&k!=='custom')o[k]=f[k];else if(typeof f[k]==='object'&&!Array.isArray(f[k])&&f[k]&&typeof o[k]==='object'){for(const j in f[k])if(o[k][j]===undefined)o[k][j]=f[k][j]}}o.pillars=(o.pillars||[]).filter(pDef);return o}
 let st=fix(load()||fresh());
-function migrate(){if(st.theme.p==='clair'){st.theme.p='nuit';st.theme.l=true}if(st.money.monthly&&!st.money.from)st.money.from=st.start;if(!st.mig4){st.mig4=1;if(st.custom&&!st.pillars.includes('perso')&&st.pillars.length<3)st.pillars.push('perso')}}
+function migrate(){if(!st.snap||typeof st.snap!=='object')st.snap={};if(!st.rv){st.rv=2;st.rvFrom=st.onb?dk():''}if(st.theme.p==='clair'){st.theme.p='nuit';st.theme.l=true}if(st.money.monthly&&!st.money.from)st.money.from=st.start;if(!st.mig4){st.mig4=1;if(st.custom&&!st.pillars.includes('perso')&&st.pillars.length<3)st.pillars.push('perso')}}
 migrate();
 try{localStorage.setItem(KEY+'-t','1');localStorage.removeItem(KEY+'-t')}catch(e){canStore=false}
 if(st.onb)save();
@@ -846,21 +846,28 @@ function sleepChecks(d){const l=st.sleep.log[d],du=sleepDur(d);return [du!==null
 function slotsOf(d){return st.rev.slots.filter(s=>s.d===d).sort((a,b)=>tm(a.t)-tm(b.t))}
 function quizOf(d){return st.quiz[d]}
 /* note d'un pilier pour un jour : nombre de 0 à 100, ou null s'il ne compte pas ce jour-là */
-function pScore(pid,d){
+/* note d'un pilier : un jour passé est figé (st.snap), aujourd'hui est calculé en direct.
+   rv 1 = anciennes règles (seulement pour figer l'historique d'avant la mise à jour), rv 2 = règles actuelles */
+function pScore(pid,d){if(d<dk()&&st.snap&&st.snap[d]){const p=st.snap[d].p||{};return pid in p?p[pid]:null}return pLive(pid,d,2)}
+function pLive(pid,d,rv){
 if(pid==='perso'){const c=st.custom?st.custom.c:[];return c.length?Math.round(100*meDone(d)/c.length):0}
 switch(pid){
-case 'sport':{const n=weekCount(d),nd=needW(d);return n>=nd?100:Math.round(100*n/nd)}
+case 'sport':{const n=weekCount(d),nd=needW(d);if(rv>1&&n>=nd&&!st.sport.log.some(l=>l.d===d))return null;return n>=nd?100:Math.round(100*n/nd)}
 case 'lecture':return Math.min(100,Math.round(100*(st.lect.log[d]||0)/st.lect.goal));
 case 'spiritualite':{const it=spItems(d);return st.spi.path&&it.length?Math.round(100*spiDone(d)/it.length):0}
-case 'cuisine':{const n=cookWeek(d),nd=needF(d);return n>=nd?100:Math.round(100*n/nd)}
-case 'argent':return (st.money.monthly>0&&spentDay(d)<=allow(d)?50:0)+(dayFlag(d,'noted')||st.money.exp.some(x=>x.d===d)?50:0);
+case 'cuisine':{const n=cookWeek(d),nd=needF(d);if(rv>1&&n>=nd&&!cookDay(d))return null;return n>=nd?100:Math.round(100*n/nd)}
+case 'argent':{const nt=dayFlag(d,'noted')||st.money.exp.some(x=>x.d===d);if(rv>1&&!nt)return 0;return (st.money.monthly>0&&spentDay(d)<=allow(d)?50:0)+(nt?50:0)}
 case 'actu':return st.read[d]?100:0;
 case 'culture':{const q=quizOf(d);return q&&q.done?60+8*q.ok:0}
 case 'revisions':{const s=slotsOf(d);if(!s.length)return null;return Math.round(100*s.filter(x=>x.done).length/s.length)}
 case 'sommeil':{const c=sleepChecks(d);return (c[0]?50:0)+(c[1]?50:0)}
 }return null}
 const scored=()=>st.pillars.slice();
-function score(d){if(d<st.start)return 0;const v=scored().map(p=>pScore(p,d)).filter(x=>x!==null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0}
+function liveScore(d,rv){const p={};scored().forEach(x=>p[x]=pLive(x,d,rv));const v=Object.values(p).filter(x=>x!==null);return {s:v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0,p}}
+function score(d){if(d<st.start)return 0;if(d<dk()&&st.snap&&st.snap[d])return st.snap[d].s;return liveScore(d,2).s}
+/* à minuit, la journée est figée : changer ensuite de pilier ou d'objectif ne réécrit pas l'historique.
+   Les jours d'avant la mise à jour (st.rvFrom) sont figés avec les anciennes règles : l'historique des testeurs ne bouge pas. */
+function freezePast(){if(!st.onb||!st.start)return;if(!st.snap||typeof st.snap!=='object')st.snap={};if(!st.rv){st.rv=2;st.rvFrom=dk()}const t=dk();let ch=0;for(let d=st.start;d<t;d=addDays(d,1)){if(st.snap[d])continue;st.snap[d]=liveScore(d,st.rvFrom&&d<st.rvFrom?1:2);ch=1}if(ch)save()}
 function streak(){let d=dk(),n=0;if(score(d)<60)d=addDays(d,-1);while(d>=st.start&&score(d)>=60){n++;d=addDays(d,-1)}return n}
 /* déblocage : 21 journées validées d'affilée = 1 pilier en plus, jusqu'à 6 */
 const UNL=21,PMAX=6;
@@ -960,11 +967,11 @@ return `<div class="gem ${v>=60?'ok':''}"><svg viewBox="0 0 120 124" aria-hidden
 /* ---------- accueil ---------- */
 function sc(pid,d){const v=pScore(pid,d);return v===null?'—':v}
 function todo(pid,d){const v=pScore(pid,d);switch(pid){
-case 'sport':{const n=weekCount(d),g=st.sport.goal,nd=needW(d);return n>=g?`Objectif de la semaine atteint ✓ (${n}/${g})`:n>=nd?`Dans les temps ✓ · ${n}/${g} cette semaine`:`Encore ${nd-n} séance${nd-n>1?'s':''} pour être dans les temps`}
+case 'sport':{const n=weekCount(d),g=st.sport.goal,nd=needW(d);return n>=g?`Objectif de la semaine atteint ✓ (${n}/${g})`:n>=nd?(v===null?`Dans les temps ✓ · ${n}/${g} · neutre aujourd’hui`:`Dans les temps ✓ · ${n}/${g} cette semaine`):`Encore ${nd-n} séance${nd-n>1?'s':''} pour être dans les temps`}
 case 'argent':{if(!st.money.monthly)return 'Règle ton budget du mois';const l=allow(d)-spentDay(d),nt=dayFlag(d,'noted')||st.money.exp.some(x=>x.d===d);return `Reste ${eur(l)} aujourd’hui`+(nt?' ✓':' · note tes dépenses')}
 case 'actu':return st.read[d]?'Brief lu ✓':'Lis le brief du jour (2 min)';
 case 'culture':{const q=quizOf(d);return q&&q.done?`Quiz fait : ${q.ok}/5 ✓`:'Joue au quiz du jour (5 questions)'}
-case 'cuisine':{const n=cookWeek(d),g=fGoal(),nd=needF(d);return n>=g?`Objectif de la semaine atteint ✓ (${n}/${g})`:n>=nd?`Dans les temps ✓ · ${n}/${g} cette semaine`:`Encore ${nd-n} jour${nd-n>1?'s':''} de cuisine pour être dans les temps`}
+case 'cuisine':{const n=cookWeek(d),g=fGoal(),nd=needF(d);return n>=g?`Objectif de la semaine atteint ✓ (${n}/${g})`:n>=nd?(v===null?`Dans les temps ✓ · ${n}/${g} · neutre aujourd’hui`:`Dans les temps ✓ · ${n}/${g} cette semaine`):`Encore ${nd-n} jour${nd-n>1?'s':''} de cuisine pour être dans les temps`}
 case 'revisions':{const s=slotsOf(d);return s.length?`${s.filter(x=>x.done).length}/${s.length} créneau${s.length>1?'x':''} de révision`:'Rien de prévu : ne compte pas aujourd’hui'}
 case 'sommeil':return sleepDur(d)===null?'Note ta nuit dernière':v===100?'Nuit au top ✓':'Nuit notée · '+v+'/100';
 case 'lecture':{const n=st.lect.log[d]||0,g=st.lect.goal;return n>=g?`${n} pages lues ✓`:`${n}/${g} pages aujourd’hui`}
@@ -1006,7 +1013,7 @@ return `<button class="tile add" data-act="tab" data-t="settings"><span style="f
 /* ---------- sport ---------- */
 V.sport=()=>{const w=weekCount(),g=st.sport.goal,m=st.sport.mode,nd=needW();
 let h=`<div class="seg" role="tablist"><button role="tab" class="${m==='home'?'on':''}" data-act="smode" data-v="home">${I3.home}À la maison</button><button role="tab" class="${m==='gym'?'on':''}" data-act="smode" data-v="gym">${I3.gym}Salle de sport</button></div>`;
-h+=`<section class="card"><div class="row"><div><h2>Cette semaine</h2><p class="mute">${w} séance${w>1?'s':''} sur ${g}</p></div><div class="step"><button data-act="goal" data-d="-1" aria-label="Moins de séances">−</button><b>${g}</b><button data-act="goal" data-d="1" aria-label="Plus de séances">+</button></div></div><div class="bar"><i style="width:${Math.min(100,w/g*100)}%"></i></div><p class="sm" style="margin-top:4px">${w>=g?'Objectif de la semaine atteint 💪':w>=nd?'Tu es dans les temps : 100 aujourd’hui.':`Il te faut ${nd} séance${nd>1?'s':''} d’ici ce soir pour être dans les temps.`}</p><p class="mute sm">Ton objectif de séances par semaine, compté du lundi au dimanche et remis à zéro chaque lundi. Maison ou salle, une séance compte pareil. Pas besoin de tout faire lundi : Primus regarde si tu es dans les temps.</p></section>`;
+h+=`<section class="card"><div class="row"><div><h2>Cette semaine</h2><p class="mute">${w} séance${w>1?'s':''} sur ${g}</p></div><div class="step"><button data-act="goal" data-d="-1" aria-label="Moins de séances">−</button><b>${g}</b><button data-act="goal" data-d="1" aria-label="Plus de séances">+</button></div></div><div class="bar"><i style="width:${Math.min(100,w/g*100)}%"></i></div><p class="sm" style="margin-top:4px">${w>=g?'Objectif de la semaine atteint 💪':st.sport.log.some(l=>l.d===dk())?'Séance du jour faite : 100 aujourd’hui.':w>=nd?'Tu es dans les temps. Sans séance aujourd’hui, le Sport ne compte pas dans ta note du jour ; avec une séance, il vaut 100.':`Il te faut ${nd} séance${nd>1?'s':''} d’ici ce soir pour être dans les temps.`}</p><p class="mute sm">Ton objectif de séances par semaine, compté du lundi au dimanche et remis à zéro chaque lundi. Maison ou salle, une séance compte pareil. Pas besoin de tout faire lundi : Primus regarde si tu es dans les temps.</p></section>`;
 return h+(m==='gym'?gymView():homeView())};
 
 function homeView(){const ss=st.sport.sessions;let h='';
@@ -1473,7 +1480,7 @@ h+=`<section class="card"><button class="btn danger wide" data-act="wipe">${arm=
 return h};
 
 function navTabs(){return [['today','Accueil'],...st.pillars.map(p=>[p,pName(p)]),['stats','Rapports']]}
-function render(){ro.disconnect();{const g=checkUnlock();if(g)setTimeout(()=>toast('🔓 21 jours validés d’affilée : tu peux ajouter un pilier !'),300)}$('#dt').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+function render(){ro.disconnect();freezePast();{const g=checkUnlock();if(g)setTimeout(()=>toast('🔓 21 jours validés d’affilée : tu peux ajouter un pilier !'),300)}$('#dt').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
 if(tab!=='today'&&tab!=='stats'&&tab!=='settings'&&!st.pillars.includes(tab))tab='today';
 {const cb=$('#calb');if(cb)calTop=cb.scrollTop}$('#view').innerHTML=V[tab]();{const cb=$('#calb');if(cb){if(calTop===null){const ms=st.rev.slots.filter(x=>x.d>=revWeek&&x.d<addDays(revWeek,7)).map(x=>tm(x.t)).filter(v=>v!==null);calTop=Math.max(0,((ms.length?Math.min(...ms):480)-CAL0*60-30)/60*CALH)}cb.scrollTop=calTop}else calTop=null}
 {const nt=navTabs(),tb=$('#tabs');$('nav.tabs').classList.toggle('many',nt.length>5);tb.innerHTML=nt.map(t=>`<button class="${tab===t[0]?'on':''}" data-act="tab" data-t="${t[0]}">${ICO[t[0]]}<span>${esc(t[1])}</span></button>`).join('');const on=tb.querySelector('.on');if(on&&tb.scrollWidth>tb.clientWidth)tb.scrollLeft=on.offsetLeft-(tb.clientWidth-on.offsetWidth)/2}
@@ -1540,18 +1547,18 @@ ${c.ex.map((e,i)=>{const ls=lastSets(e.n);return `<section class="card"><div cla
 <button class="btn ghost wide" data-act="gLogEx">+ Ajouter un exercice</button>
 <button class="btn wide" data-act="gFinish">Terminer et enregistrer</button>
 <button class="btn danger wide" data-act="gCancel">${arm==='gCancel'?'Sûr ? Rien ne sera enregistré':'Annuler la séance'}</button></div>`};
-const PH={sport:'Primus regarde si tu es dans les temps pour ton objectif de la semaine, compté du lundi au dimanche et remis à zéro chaque lundi. Dans les temps : 100. En retard : ta note baisse. Avec 3 séances par semaine, il en faut 1 d’ici mercredi soir, 2 d’ici vendredi soir, 3 d’ici dimanche soir. Maison ou salle, une séance compte pareil, et une seule séance par jour compte.',
+const PH={sport:'Primus regarde si tu es dans les temps pour ton objectif de la semaine, compté du lundi au dimanche et remis à zéro chaque lundi. Le jour où tu fais une séance : 100 si tu es dans les temps. Un jour sans séance où tu es dans les temps : le Sport ne compte pas dans ta note du jour (ni pour, ni contre). En retard : ta note baisse. Avec 3 séances par semaine, il en faut 1 d’ici mercredi soir, 2 d’ici vendredi soir, 3 d’ici dimanche soir. Maison ou salle, une séance compte pareil, et une seule séance par jour compte.',
 culture:'Quiz du jour terminé : 60, plus 8 par bonne réponse (5/5 = 100). Quiz pas fini : 0. Le mode libre est illimité mais ne rapporte pas de points.',
 actu:'Tu lis le brief du matin et tu touches « J’ai lu le brief » : 100.',
-argent:'50 si tu restes sous ton budget du jour, plus 50 si tu notes tes dépenses (ou « Je n’ai rien dépensé »). Ton budget du jour = ce qu’il reste de ton budget du mois, divisé par les jours restants.',
+argent:'Note tes dépenses du jour (ou touche « Je n’ai rien dépensé ») : 50. Si en plus tu restes sous ton budget du jour : 50 de plus. Sans rien noter : 0. Ton budget du jour = ce qu’il reste de ton budget du mois, divisé par les jours restants.',
 lecture:'Tes pages lues aujourd’hui divisées par ton objectif du jour. Objectif atteint : 100.',
 spiritualite:'Le pourcentage de ta routine du jour cochée. Par exemple 4 prières sur 5 = 80.',
-cuisine:'Tu choisis combien de jours par semaine tu cuisines (4 par défaut). Un jour compte si tu coches « Repas fait maison » ou si tu cuisines une recette Primus. Comme pour le sport, Primus regarde si tu es dans les temps : dans les temps, 100 ; en retard, ta note baisse. Un jour où tu manges chez quelqu’un ne te pénalise pas.',
+cuisine:'Tu choisis combien de jours par semaine tu cuisines (4 par défaut). Un jour compte si tu coches « Repas fait maison » ou si tu cuisines une recette Primus. Comme pour le sport, Primus regarde si tu es dans les temps : le jour où tu cuisines, 100 ; un jour sans cuisine où tu es dans les temps, la Cuisine ne compte pas (ni pour, ni contre) ; en retard, ta note baisse. Un jour où tu manges chez quelqu’un ne te pénalise pas.',
 sommeil:'50 si tu dors tes heures (15 min de marge), plus 50 si tu te couches à l’heure prévue (15 min de marge).',
 revisions:'Le pourcentage de tes créneaux de révision du jour cochés. Un jour sans créneau, ce pilier ne compte pas dans ta note.',
 perso:'Tu le crées en répondant à quelques questions (ou tu écris tes actions). Ta note = le pourcentage de tes actions cochées dans la journée (2 à 5 actions). Il compte comme un de tes piliers, pas en plus.'};
 S.help=()=>{const mine=st.pillars.length?st.pillars:['sport','argent','actu'],nm=p=>pName(p),ex=[50,100,84],avg=Math.round(mine.slice(0,3).reduce((a,p,i)=>a+ex[i%3],0)/Math.min(3,mine.length)),dots=`<div class="odots" style="margin:4px 0 16px">${[0,1,2,3].map(i=>`<i class="${hp!=='d'&&i<=hp?'on':''}"></i>`).join('')}</div>`,head=t=>`<div class="sh-h"><h2>${t}</h2><button class="ib" data-act="close" aria-label="Fermer">${ICO.x}</button></div>`;
-if(hp==='d')return head('Les points, pilier par pilier')+`<p class="mute sm">Chaque pilier est noté sur 100. Tes piliers sont en premier.</p>`+[...mine,...PIL.map(p=>p.id).filter(p=>!mine.includes(p))].map(p=>`<div class="li" style="align-items:flex-start"><div><b>${esc(nm(p))}${mine.includes(p)?' <span class="tagb acc">à toi</span>':''}</b><span class="sm" style="color:var(--ink);opacity:.85">${PH[p]}</span></div></div>`).join('')+`<div class="hcalc"><b>Ta note du jour</b> = la moyenne de tes piliers. À 60, ta journée est validée.</div><button class="btn wide" data-act="helpDone" style="margin-top:14px">C’est compris</button>`;
+if(hp==='d')return head('Les points, pilier par pilier')+`<p class="mute sm">Chaque pilier est noté sur 100. Tes piliers sont en premier.</p>`+[...mine,...PIL.map(p=>p.id).filter(p=>!mine.includes(p))].map(p=>`<div class="li" style="align-items:flex-start"><div><b>${esc(nm(p))}${mine.includes(p)?' <span class="tagb acc">à toi</span>':''}</b><span class="sm" style="color:var(--ink);opacity:.85">${PH[p]}</span></div></div>`).join('')+`<div class="hcalc"><b>Ta note du jour</b> = la moyenne de tes piliers. À 60, ta journée est validée. Il faut au moins une vraie action dans la journée pour la valider. À minuit, la note du jour est figée : changer ensuite de pilier ou d’objectif ne modifie pas tes jours passés.</div><button class="btn wide" data-act="helpDone" style="margin-top:14px">C’est compris</button>`;
 const nav=`<div class="row2" style="margin-top:18px">${hp>0?'<button class="btn ghost" data-act="hpN" data-d="-1">Retour</button>':'<span></span>'}${hp<3?'<button class="btn" data-act="hpN" data-d="1">Suivant</button>':'<button class="btn" data-act="helpDone">C’est parti</button>'}</div>`;
 let b='';
 if(hp===0)b=head('Comment marche Primus')+dots+`<div style="display:grid;justify-items:center;text-align:center">${ring(72)}<h2 style="margin-top:8px">Ta note de vie sur 100</h2><p class="mute">Chaque jour, Primus te donne une note sur 100. Elle montre si tu as tenu ce qui compte pour toi aujourd’hui.</p></div>`;

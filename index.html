@@ -1660,9 +1660,16 @@ else if(t.id==='sbed'&&tm(t.value)!==null){st.sleep.bed=t.value;save();render()}
 else if(t.id==='rs0'&&tm(t.value)!==null){st.rev.startH=t.value;save()}});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'&&sv!=='player'&&sv!=='gymLog')closeSheet()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!sv)render()});
+/* brief : si l'appli est restée ouverte, on va chercher l'édition du jour sans recharger (données intactes) */
+let bAt=0;async function refreshBrief(){if(BRIEF&&BRIEF.date>=dk())return;if(Date.now()-bAt<90000)return;bAt=Date.now();
+try{const r=await fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'});if(!r.ok)return;const tx=await r.text();
+const m=tx.match(/<script type="application\/json" id="brief">([\s\S]*?)<\/script>/);if(!m)return;const nb=JSON.parse(m[1]);
+if(!nb||!nb.date||!Array.isArray(nb.top)||(BRIEF&&nb.date<=BRIEF.date))return;BRIEF=nb;const el=$('#brief');if(el)el.textContent=m[1];if(!sv&&st.onb)render()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBrief()});setInterval(()=>{if(!document.hidden)refreshBrief()},600000);
 
 applyTheme();render();
 if(isOld)showMove();else{if(!st.onb){$('#onb').classList.add('open');renderOnb()}else if(!st.help){hp=0;st.help=true;save();openSheet('help')}takeData()}
+refreshBrief();
 window.__primusOK=true;
 }
 </script>

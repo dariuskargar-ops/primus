@@ -777,6 +777,7 @@ const fbBox=()=>`<p class="mute sm">Un bug, une idée, un truc pas clair ? Écri
 const FB_KEY='67b5237b-1f0a-4407-be7b-2d0e72a46134',FB_TO='';let fbSending=false;
 /* nouveautés (cloche) : la plus récente en premier. Ajouter une entrée à chaque mise en ligne. */
 const UPD=[
+{id:'2026-12-01e',t:'Sport : « J’ai fait ma séance »',l:['Tu es allé à la salle ou au foot sans rien préparer ? Tout en bas du Sport, touche « J’ai fait une séance » : ta séance compte en un geste, et tu vois combien de fois tu y es allé cette semaine.','Si tu veux, précise le type de sport et la durée. C’est facultatif.','Noter tes poids et tes séries reste possible pour ceux qui veulent suivre leur progression.']},
 {id:'2026-12-01d',t:'Petites retouches',l:['Argent : tu vois maintenant ce que tu as dépensé, de 0 % à 100 % de ton budget. Ce qu’il te reste est écrit juste en dessous.','Les boutons en dégradé sont remplis jusqu’aux bords.','La case « Dépense exceptionnelle » est maintenant un rond.']},
 {id:'2026-12-01c',t:'Nouveau : crée ton avatar',l:['Choisis ton personnage parmi 20 et sa couleur. Il s’affiche à côté de ton prénom.','Il change d’humeur selon ta journée : en forme, fatigué, ou en feu quand ta note dépasse 80. Touche-le pour savoir pourquoi.','La couleur Or se débloque après 7 jours validés d’affilée. Tu peux changer d’avatar dans Réglages.']},
 {id:'2026-12-01b',t:'Mise à jour du 1er décembre : horaires de prière',l:['Spiritualité, islam : les horaires des 5 prières du jour pour ta ville, mis à jour chaque jour. Ajoute plusieurs villes si tu te déplaces, ou touche « Me localiser ».','Choisis la méthode de ta mosquée (12°, 15° ou 18°) et l’Asr standard ou hanafite.']},
@@ -1322,7 +1323,12 @@ const c=st.cycD&&st.cycD.d===dk()?st.cycD.v:'';return `<section class="card cyc"
 V.sport=()=>{const w=weekCount(),g=st.sport.goal,m=st.sport.mode,nd=needW();
 let h=`<div class="seg" role="tablist"><button role="tab" class="${m==='home'?'on':''}" data-act="smode" data-v="home">${I3.home}À la maison</button><button role="tab" class="${m==='gym'?'on':''}" data-act="smode" data-v="gym">${I3.gym}Salle de sport</button></div>`;
 h+=`<section class="card"><div class="row"><div><h2>Cette semaine</h2><p class="mute">${w} séance${w>1?'s':''} sur ${g}</p></div><div class="step"><button data-act="goal" data-d="-1" aria-label="Moins de séances">−</button><b>${g}</b><button data-act="goal" data-d="1" aria-label="Plus de séances">+</button></div></div><div class="bar"><i style="width:${Math.min(100,w/g*100)}%"></i></div><p class="sm" style="margin-top:4px"><b>${st.sport.log.some(l=>l.d===dk())?'Séance du jour faite : 100 ✓':w>=g?'Objectif de la semaine atteint 💪 Pas de séance aujourd’hui : le Sport ne compte pas.':w>=nd?'Dans les temps ✓ Pas de séance aujourd’hui : le Sport ne compte pas dans ta note du jour.':`En retard : il te faut ${nd} séance${nd>1?'s':''} d’ici ce soir.`}</b></p>${paceRules(g,'séance','Séance faite','le Sport')}<p class="mute sm">Maison ou salle, une séance compte pareil, une seule par jour.</p></section>`;
-return h+cycView()+(m==='gym'?gymView():homeView())};
+return h+cycView()+(m==='gym'?gymView():homeView())+quickView()};
+const QT={salle:'Salle',maison:'À la maison',course:'Course',foot:'Foot',velo:'Vélo',natation:'Natation',combat:'Sport de combat',autre:'Autre sport'};
+function weekDots(){const mo=monday(dk()),n=[0,1,2,3,4,5,6].map(i=>addDays(mo,i)),c=n.filter(x=>st.sport.log.some(l=>l.d===x)).length;return `<div style="display:flex;gap:6px;align-items:center;margin-top:10px">${n.map((x,i)=>{const on=st.sport.log.some(l=>l.d===x);return `<span title="${x}" style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;${on?'background:var(--acc);color:#fff':'border:2px solid var(--line);color:var(--mute)'}${x===dk()?';outline:2px solid var(--ink);outline-offset:1px':''}">${'LMMJVSD'[i]}</span>`}).join('')}<span class="sm" style="margin-left:4px"><b>${c}</b> fois cette semaine</span></div>`}
+function quickView(){const d=dk(),q=st.sport.log.find(l=>l.d===d&&l.q),other=st.sport.log.some(l=>l.d===d&&!l.q);if(other&&!q)return `<section class="card"><h3>Ma semaine</h3>${weekDots()}</section>`;
+if(!q)return `<section class="card"><h3>Juste dire « c’est fait »</h3><p class="mute sm" style="margin:2px 0 10px">Tu es allé à la salle sans rien noter ? Un geste, et ta séance compte.</p><button class="btn ghost wide" data-act="sQuick">✓ J’ai fait une séance</button>${weekDots()}</section>`;
+return `<section class="card"><b>✓ Séance du jour notée</b><p class="mute sm" style="margin:2px 0 8px">Si tu veux, précise (facultatif) :</p><div class="chips wrap">${Object.entries(QT).map(([k,v])=>`<button class="chip ${q.t===k?'on':''}" data-act="sQt" data-v="${k}">${v}</button>`).join('')}</div><div class="chips wrap" style="margin-top:8px">${[30,45,60,90,120].map(n=>`<button class="chip ${q.min===n?'on':''}" data-act="sQm" data-v="${n}">${n<60?n+' min':n%60?Math.floor(n/60)+' h '+n%60:n/60+' h'}</button>`).join('')}</div><button class="btn sm ghost" data-act="sQdel" style="margin-top:10px">Annuler cette séance</button>${weekDots()}</section>`}
 
 function homeView(){const ss=st.sport.sessions;let h='';
 if(ss.length){const s=ss[Math.abs(dayDiff('2026-11-01',dk()))%ss.length];
@@ -1331,7 +1337,7 @@ h+=`<div class="sec"><h2>Toutes mes séances</h2><button class="btn sm" data-act
 h+=ss.map(s=>{const cs=[...new Set(s.ex.map(e=>{const x=exById(e.id);return x?CATS[x.cat]:''}))].filter(Boolean).join(', ');
 return `<section class="card ses"><div><h3>${esc(s.n)}</h3><p class="mute sm">${s.ex.length} exercice${s.ex.length>1?'s':''} · ${s.r} tour${s.r>1?'s':''} · ≈ ${dur(s)} min · ${esc(cs)}</p></div><div class="acts"><button class="btn" data-act="play" data-id="${s.id}">Lancer</button><button class="btn ghost" data-act="editSes" data-id="${s.id}">Modifier</button></div></section>`}).join('')||`<section class="card mute">Aucune séance. Crée la tienne avec « + Créer ».</section>`;
 const lg=st.sport.log.slice(-12).reverse();
-h+=`<div class="sec"><h2>Historique</h2></div><section class="card">${lg.length?lg.map(l=>`<div class="li"><div><b>${esc(l.n)}${l.g?' <span class="tagb">salle</span>':''}</b><span class="mute sm">${fdate(l.d)}</span></div><span>${l.min} min</span></div>`).join(''):'<p class="mute">Ta première séance apparaîtra ici.</p>'}</section>`;
+h+=`<div class="sec"><h2>Historique</h2></div><section class="card">${lg.length?lg.map(l=>`<div class="li"><div><b>${esc(l.n)}${l.g?' <span class="tagb">salle</span>':''}</b><span class="mute sm">${fdate(l.d)}</span></div><span>${l.min?l.min+' min':''}</span></div>`).join(''):'<p class="mute">Ta première séance apparaîtra ici.</p>'}</section>`;
 return h}
 
 /* ---------- salle de sport ---------- */
@@ -2179,6 +2185,10 @@ case 'addExp':{const v=num($('#ma').value);if(v<=0||v>100000){toast('Entre un mo
 case 'nospend':setFlag(today,'noted',!dayFlag(today,'noted'));save();render();break;
 case 'delExp':st.money.exp=st.money.exp.filter(x=>x.id!==D.id);save();render();break;
 case 'read':st.read[today]=true;save();render();toast('Actu cochée pour aujourd’hui');break;
+case 'sQuick':{const d=dk();if(!st.sport.log.some(l=>l.d===d)){const t=st.sport.mode==='gym'?'salle':'maison';st.sport.log.push({id:uid(),d,n:QT[t],min:0,q:1,t});toast('Séance notée 💪')}save();reRender();break}
+case 'sQt':{const q=st.sport.log.find(l=>l.d===dk()&&l.q);if(q&&QT[D.v]){q.t=D.v;q.n=QT[D.v]}save();reRender();break}
+case 'sQm':{const q=st.sport.log.find(l=>l.d===dk()&&l.q);if(q)q.min=q.min===+D.v?0:+D.v;save();reRender();break}
+case 'sQdel':{const i=st.sport.log.findIndex(l=>l.d===dk()&&l.q);if(i>=0)st.sport.log.splice(i,1);save();reRender();break}
 case 'smode':st.sport.mode=D.v==='gym'?'gym':'home';if(st.sport.mode==='gym'&&!G().setup)gq={days:Math.min(7,Math.max(1,st.sport.goal)),how:'own'};save();reRender();break;
 case 'gqd':gq.days=+D.v;render();break;
 case 'gqh':gq.how=D.v;render();break;

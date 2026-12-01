@@ -20,3 +20,8 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;c
  if(u.hostname==='fonts.googleapis.com'||u.hostname==='fonts.gstatic.com'){
   e.respondWith(caches.open(C).then(c=>c.match(r).then(m=>{const n=fetch(r).then(res=>{if(res&&(res.ok||res.type==='opaque'))c.put(r,res.clone());return res});if(m){n.catch(()=>{});return m}return n})))}
 });
+
+/* rappels : affiche la notification envoyée par Primus, et ouvre l'appli quand on la touche */
+self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(x){d={body:e.data?e.data.text():''}}
+ e.waitUntil(self.registration.showNotification(d.title||'Primus',{body:d.body||'',icon:'icon-180.png',badge:'icon-180.png',tag:d.tag||'primus',data:{url:'./'}}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if('focus' in c)return c.focus()}return self.clients.openWindow('./')}))});

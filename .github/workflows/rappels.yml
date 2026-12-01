@@ -1,0 +1,26 @@
+name: Rappels Primus
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: push
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+        working-directory: push
+      - run: node send.js
+        working-directory: push
+        env:
+          VAPID_PUBLIC_KEY: BLFt6rOKdkzrdM7p8Ooa62CwBUtA2PO_7bVsaOXj6BOLTX1LUhoFpARL3c4Iz3yKow0tAkve3OlBqsNBBF-E-XQ
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}

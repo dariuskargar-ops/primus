@@ -3,9 +3,11 @@
 // Secrets GitHub nécessaires : SUPABASE_SERVICE_KEY, VAPID_PRIVATE_KEY.
 const webpush = require('web-push');
 const URL_ = (process.env.SUPABASE_URL || 'https://bbspgzjaijtcburwbjeo.supabase.co') + '/rest/v1/push_subs';
-const KEY = process.env.SUPABASE_SERVICE_KEY;
-const VAPID_PUBLIC = process.env.VAPID_PUBLIC_KEY;
-const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY;
+// Les secrets collés à la main peuvent contenir des espaces, des retours à la ligne ou des guillemets : on les enlève.
+const clean = v => String(v || '').replace(/\s+/g, '').replace(/^["']+|["']+$/g, '');
+const KEY = clean(process.env.SUPABASE_SERVICE_KEY);
+const VAPID_PUBLIC = clean(process.env.VAPID_PUBLIC_KEY);
+const VAPID_PRIVATE = clean(process.env.VAPID_PRIVATE_KEY).replace(/=+$/, '');
 const H = { apikey: KEY || '', 'Content-Type': 'application/json' };
 if ((KEY || '').startsWith('eyJ')) H.Authorization = 'Bearer ' + KEY;
 
@@ -49,6 +51,11 @@ module.exports = { decide };
 
 async function main() {
   if (!KEY || !VAPID_PRIVATE) { console.log('Secrets manquants : rien à faire.'); return; }
+  if (!/^[A-Za-z0-9_-]{43}$/.test(VAPID_PRIVATE)) {
+    console.error(`Le secret VAPID_PRIVATE_KEY n'a pas le bon format (${VAPID_PRIVATE.length} caractères, il en faut 43, lettres, chiffres, - et _ seulement). Recopie la clé privée depuis la page des clés.`);
+    process.exit(1);
+  }
+  if (!/^(sb_secret_|eyJ)/.test(KEY)) console.error("Attention : SUPABASE_SERVICE_KEY ne ressemble pas à une clé secrète Supabase (sb_secret_… ou eyJ…).");
   webpush.setVapidDetails('https://dariuskargar-ops.github.io/primus/', VAPID_PUBLIC, VAPID_PRIVATE);
   const res = await fetch(URL_ + '?select=*', { headers: H });
   if (!res.ok) { console.error('Lecture Supabase impossible :', res.status, await res.text()); process.exit(1); }

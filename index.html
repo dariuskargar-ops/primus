@@ -1502,6 +1502,19 @@ if(g==='perte'&&(bmi<18.5||a<18)){g='maintien';note=a<18?'Avant 18 ans, Primus n
 let t=g==='perte'?tdee*0.85:g==='masse'?tdee*1.1:tdee;const floor={h:1500,f:1200,n:1350}[k.sx];if(g==='perte'&&t<floor){t=Math.min(tdee,floor);note='On ne descend pas sous '+floor+' kcal par jour sans suivi médical.'}
 const r=v=>Math.round(v/10)*10,wr=Math.min(w,25*(h/100)**2+10),pg=Math.round(wr*(g==='perte'?2:g==='masse'?1.8:1.6)),fg=Math.round(t*0.27/9),cg=Math.max(0,Math.round((t-pg*4-fg*9)/4));
 return{bmr:r(bmr),tdee:r(tdee),t:r(t),g,note,bmi:Math.round(bmi*10)/10,pg,fg,cg}}
+/* photo du repas : analysée par Claude via la fonction Supabase « repas » ; la photo n'est pas gardée */
+const MEAL_URL=SB_URL+'/functions/v1/repas';let meal=null;
+const devId=()=>st.dev||(st.dev=uid()+uid(),save(),st.dev);
+const MEALPRIV='Ta photo est envoyée à l’IA Claude (Anthropic) pour être analysée, en passant par le serveur de Primus. Elle n’est pas gardée, et rien d’autre n’est envoyé (ni ton prénom, ni tes données). Le résultat est une estimation : vérifie et corrige si besoin.';
+function shrink(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const m=1024,r=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))};im.onerror=()=>{URL.revokeObjectURL(u);ko()};im.src=u})}
+async function mealSend(file){meal={load:1,f:1};openSheet('meal');
+ try{const url=await shrink(file);meal.img=url;renderSheet();
+  const r=await fetch(MEAL_URL,{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify({dev:devId(),image:url.split(',')[1],type:'image/jpeg'})});
+  const j=await r.json().catch(()=>({}));meal.load=0;
+  if(!r.ok)meal.err=j.erreur||'L’analyse n’a pas marché. Réessaie plus tard.';else meal.res=j}
+ catch(e){meal.load=0;meal.err=navigator.onLine?'L’analyse n’a pas marché. Réessaie plus tard.':'Pas de réseau : la photo a besoin d’internet.'}
+ if(sv==='meal')renderSheet()}
+const mealTot=()=>{const a=(meal&&meal.res&&meal.res.aliments)||[],f=meal?meal.f:1,t=k=>Math.round(a.reduce((x,i)=>x+(+i[k]||0),0)*f);return{kcal:t('kcal'),p:t('proteines'),g:t('glucides'),l:t('lipides')}};
 function kcalView(){const k=KC(),c=kcalCalc(),d=dk(),L=(k.log[d]||[]),tot=L.reduce((a,x)=>a+x.k,0);
 const form=`<div class="row" style="gap:10px;margin-top:8px"><label class="lab" style="flex:1">Âge<input id="kca" type="number" inputmode="numeric" min="15" max="99" placeholder="ans" value="${esc(k.age)}"></label><label class="lab" style="flex:1">Taille<input id="kch" type="number" inputmode="numeric" min="120" max="230" placeholder="cm" value="${esc(k.h)}"></label><label class="lab" style="flex:1">Poids<input id="kcw" type="number" inputmode="decimal" min="30" max="300" step="0.1" placeholder="kg" value="${esc(k.w)}"></label></div>
 <p class="mute sm" style="margin:10px 0 4px">Sexe (le calcul du métabolisme en dépend)</p><div class="chips wrap">${[['h','Homme'],['f','Femme'],['n','Je préfère ne pas dire']].map(([v,t])=>`<button class="chip ${k.sx===v?'on':''}" data-act="kcSet" data-k="sx" data-v="${v}">${t}</button>`).join('')}</div>
@@ -1514,6 +1527,7 @@ ${c.note?`<p class="sm" style="margin:4px 0">${c.note}</p>`:''}<p class="mute sm
 <div class="sec" style="margin-top:12px"><h3>Compteur du jour</h3><span class="mute sm">${tot.toLocaleString('fr-FR')} / ${c.t.toLocaleString('fr-FR')} kcal</span></div><div class="bar" style="margin:6px 0"><i style="width:${Math.min(100,Math.round(tot/c.t*100))}%"></i></div>
 <p class="mute sm">${tot?(tot<=c.t?`Il te reste environ ${(c.t-tot).toLocaleString('fr-FR')} kcal aujourd’hui.`:`Tu as dépassé de ${(tot-c.t).toLocaleString('fr-FR')} kcal. Pas grave : c’est la moyenne sur la semaine qui compte.`):'Facultatif : note ce que tu manges si tu veux suivre ta journée.'}</p>
 ${L.map((x,i)=>`<div class="row" style="border-top:1px solid var(--line);padding:8px 0"><span style="flex:1">${esc(x.n)}</span><b>${x.k} kcal</b><button class="btn sm ghost" data-act="kcDel" data-i="${i}" aria-label="Retirer">✕</button></div>`).join('')}
+<button class="btn wide" data-act="kcPhoto" style="margin:10px 0 4px">📷 Prendre mon plat en photo</button><p class="mute sm" style="text-align:center">Estimation par l’IA · 2 photos par jour</p><input id="kcfile" type="file" accept="image/*" capture="environment" hidden>
 <div class="row" style="gap:8px;margin-top:8px"><input id="kcn" type="text" maxlength="40" placeholder="Ce que tu as mangé" style="flex:2"><input id="kck" type="number" inputmode="numeric" min="1" max="5000" placeholder="kcal" style="flex:1"><button class="btn sm" data-act="kcAdd">Ajouter</button></div>
 <details data-keep="kcalf" style="margin-top:12px"><summary><b>Modifier mes infos</b></summary>${form}</details>`}
 else h+=`<p class="mute sm" style="margin-top:6px">Remplis ces infos : Primus calcule combien de calories manger par jour pour ton objectif, avec tes protéines.</p>${form}`;
@@ -1996,6 +2010,22 @@ S.avw=()=>{const a=st.av,m=avMood(),s=score(dk()),A=AVS[a.f]||AVS.goutte,why=m==
  return `<div class="sh-h"><h2>${A[0]}</h2><button class="ib" data-act="close" aria-label="Fermer">${ICO.x}</button></div><div class="avbig" style="margin:6px auto 12px;width:120px">${avSVG(a.f,a.c,m,120)}</div><p>${why}</p>
  <div class="avm">${[['ok','En forme','le reste du temps'],['feu','En feu','note de 80 ou plus'],['fatigue','Fatigué','après 18 h, note sous 30']].map(([k,n,t])=>`<div class="${k===m?'on':''}">${avSVG(a.f,a.c,k,52)}<b>${n}</b><span>${t}</span></div>`).join('')}</div>
  <p class="mute sm">${avOr()?'🏆 Couleur Or débloquée.':'🔒 La couleur Or se débloque après 7 jours validés d’affilée.'}</p><button class="btn ghost wide" data-act="avOpen" style="margin-top:10px">Changer d’avatar</button>`};
+S.mealOK=()=>`<div class="sh-h"><h2>📷 Ton plat en photo</h2><button class="ib" data-act="close" aria-label="Fermer">${ICO.x}</button></div><p>Prends ton assiette en photo, bien éclairée et vue d’au-dessus. Primus estime les calories, les protéines, les glucides et les lipides.</p><p class="mute sm" style="margin:10px 0">${MEALPRIV}</p><p class="mute sm">2 photos par jour maximum.</p><div class="acts" style="margin-top:12px"><button class="btn" data-act="mealYes">D’accord, je prends la photo</button><button class="btn ghost" data-act="close">Pas maintenant</button></div>`;
+S.meal=()=>{const m=meal||{};let h=`<div class="sh-h"><h2>Mon plat en photo</h2><button class="ib" data-act="close" aria-label="Fermer">${ICO.x}</button></div>`;
+ if(m.img)h+=`<img src="${m.img}" alt="Ta photo" style="width:100%;max-height:220px;object-fit:cover;border-radius:14px;margin-bottom:10px">`;
+ if(m.load)return h+`<p class="mute" style="text-align:center;padding:16px 0">Analyse en cours… (quelques secondes)</p>`;
+ if(m.err)return h+`<p class="warn card">${esc(m.err)}</p><button class="btn ghost wide" data-act="close">Fermer</button>`;
+ const r=m.res;if(!r)return h;
+ if(!r.est_un_repas)return h+`<p>${esc(r.remarque||'Je ne vois pas de nourriture sur cette photo.')}</p><p class="mute sm">Cette photo ne compte pas dans tes 2 photos du jour.</p><button class="btn ghost wide" data-act="close">Fermer</button>`;
+ const t=mealTot();
+ h+=`<h3>${esc(r.plat)}</h3><div style="font-size:30px;font-weight:800;margin:4px 0">≈ ${t.kcal.toLocaleString('fr-FR')} kcal</div><p class="mute sm">Fiabilité de l’estimation : <b>${{faible:'faible',moyenne:'moyenne',bonne:'bonne'}[r.confiance]||'moyenne'}</b></p>
+ <div class="row" style="gap:8px;margin:10px 0"><div class="noteb" style="flex:1;text-align:center"><b>${t.p} g</b><span>protéines</span></div><div class="noteb" style="flex:1;text-align:center"><b>${t.g} g</b><span>glucides</span></div><div class="noteb" style="flex:1;text-align:center"><b>${t.l} g</b><span>lipides</span></div></div>
+ <p class="mute sm" style="margin:8px 0 4px">Ta portion par rapport à la photo</p><div class="chips wrap">${[[.5,'La moitié'],[.75,'Un peu moins'],[1,'Comme sur la photo'],[1.5,'Plus'],[2,'Le double']].map(([v,l])=>`<button class="chip ${m.f===v?'on':''}" data-act="mealF" data-v="${v}">${l}</button>`).join('')}</div>
+ <details style="margin-top:10px"><summary><b>Le détail</b></summary>${(r.aliments||[]).map(i=>`<div class="row" style="border-top:1px solid var(--line);padding:8px 0"><span style="flex:1">${esc(i.nom)} <span class="mute sm">≈ ${Math.round(i.grammes*m.f)} g</span></span><b>${Math.round(i.kcal*m.f)} kcal</b></div>`).join('')}</details>
+ ${r.remarque?`<p class="mute sm" style="margin-top:8px">${esc(r.remarque)}</p>`:''}
+ <div class="acts" style="margin-top:12px"><button class="btn" data-act="mealAdd">Ajouter à mon compteur</button><button class="btn ghost" data-act="close">Annuler</button></div>
+ <p class="mute sm" style="margin-top:8px">Estimation de l’IA : elle peut se tromper de 20 à 30 % (sauces, huile, aliments cachés).</p>`;
+ return h};
 S.editor=()=>`<div class="sh-h"><h2>${ed.isNew?'Nouvelle séance':'Modifier la séance'}</h2><button class="ib" data-act="close" aria-label="Fermer">${ICO.x}</button></div>
 <label class="lab">Nom de la séance<input id="edn" value="${esc(ed.n)}" maxlength="40"></label>
 <div class="row2"><div class="lab">Tours<div class="step"><button data-act="edr" data-d="-1" aria-label="Moins de tours">−</button><b>${ed.r}</b><button data-act="edr" data-d="1" aria-label="Plus de tours">+</button></div></div><label class="lab">Repos entre exercices<select id="edrest">${[0,10,15,20,30,45,60,90].map(v=>`<option value="${v}" ${v==ed.rest?'selected':''}>${v} s</option>`).join('')}</select></label></div>
@@ -2215,6 +2245,10 @@ case 'plQuit':case 'plClose':case 'close':closeSheet();break;
 case 'obj':st.food.obj=D.v;save();reRender();break;
 case 'kcSet':{const k=KC();k[D.k]=D.v;save();reRender();break}
 case 'kcAdd':{const n=($('#kcn')||{}).value||'',v=Math.round(num(($('#kck')||{}).value||''));if(!(v>0&&v<=5000)){toast('Écris un nombre de kcal');break}const k=KC(),d=dk();(k.log[d]||(k.log[d]=[])).push({n:(n.trim()||'Repas').slice(0,40),k:v});Object.keys(k.log).forEach(x=>{if(x<addDays(d,-14))delete k.log[x]});save();reRender();break}
+case 'kcPhoto':{if(!navigator.onLine){toast('Pas de réseau : la photo a besoin d’internet.');break}const k=KC();if(!k.phOK){openSheet('mealOK');break}const f=$('#kcfile');if(f){f.value='';f.click()}break}
+case 'mealYes':{KC().phOK=1;save();closeSheet();const f=$('#kcfile');if(f){f.value='';f.click()}break}
+case 'mealF':{if(meal){meal.f=+D.v;renderSheet()}break}
+case 'mealAdd':{if(meal&&meal.res){const t=mealTot(),k=KC(),d=dk();(k.log[d]||(k.log[d]=[])).push({n:(meal.res.plat||'Repas').slice(0,40),k:Math.min(5000,Math.max(1,t.kcal))});save();meal=null;closeSheet();toast('Ajouté à ton compteur');reRender()}break}
 case 'kcDel':{const L=KC().log[dk()];if(L){L.splice(+D.i,1);save();reRender()}break}
 case 'diet':st.food.diet=D.v;save();reRender();break;
 case 'rAll':rAll=true;render();break;
@@ -2359,6 +2393,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id==='edrest'&&ed){
 else if(t.id==='wk0'&&tm(t.value)!==null){st.sleep.wake=t.value;save();render()}
 else if(t.id==='sbed'&&tm(t.value)!==null){st.sleep.bed=t.value;save();render()}
 else if(t.id==='rs0'&&tm(t.value)!==null){st.rev.startH=t.value;save()}
+else if(t.id==='kcfile'&&t.files&&t.files[0])mealSend(t.files[0])
 else if(t.id==='kca'||t.id==='kch'||t.id==='kcw'){const v=num(t.value);KC()[{kca:'age',kch:'h',kcw:'w'}[t.id]]=isNaN(v)?'':String(t.id==='kcw'?Math.round(v*10)/10:Math.round(v));save();setTimeout(()=>{const a=document.activeElement;if(!a||!/^kc[ahw]$/.test(a.id))render()},60)}});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'&&sv!=='player'&&sv!=='gymLog')closeSheet()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!sv)render()});

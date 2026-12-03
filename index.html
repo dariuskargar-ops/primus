@@ -777,21 +777,26 @@ const KEY='primus-test-v2';
 const fbBox=()=>`<p class="mute sm">Un bug, une idée, un truc pas clair ? Écris-le ici : ${FB_KEY?'appuie sur Envoyer, et il arrive directement chez moi.':(FB_TO?'ton appli Mail s’ouvre':'ton téléphone te propose de l’envoyer (WhatsApp, Messages, Mail…)')+' avec le message prêt, tu n’as plus qu’à appuyer sur Envoyer.'}</p><textarea id="fbk" maxlength="1500" placeholder="Ton message" style="min-height:110px"></textarea><button class="btn wide" data-act="feedback" style="margin-top:8px">Envoyer mon feedback</button>`;
 const FB_KEY='67b5237b-1f0a-4407-be7b-2d0e72a46134',FB_TO='';let fbSending=false;
 /* rappels (notifications) : seulement si le testeur dit oui. Envoyé à Supabase : prénom, heures choisies, note du jour, série. Rien d'autre. */
-const SB_URL='https://bbspgzjaijtcburwbjeo.supabase.co',SB_KEY='sb_publishable__43y5VHKWDUVI5aDvVuYHw_uJnleqAw',VAPID='BLFt6rOKdkzrdM7p8Ooa62CwBUtA2PO_7bVsaOXj6BOLTX1LUhoFpARL3c4Iz3yKow0tAkve3OlBqsNBBF-E-XQ';
+const SB_URL='https://bbspgzjaijtcburwbjeo.supabase.co',SB_KEY='sb_publishable__43y5VHKWDUVI5aDvVuYHw_uJnleqAw',VAPID='BEM3HjVHa1tCHrXZdvr_lQIsZHq3GAm6PKxoyH1oIeV4ErcCl6L6aRu_j4Z6ZG3KS_9bzNYxdCGgOrRlJF5jsqQ';
 const NT=()=>st.notif||(st.notif={on:0,am:'08:30',pm:'20:00',ep:'',sy:'',ask:0});
 const pushOK=()=>!inFrame&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 function b64u(x){const b=atob((x+'='.repeat((4-x.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
 async function sbRpc(fn,body){const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('rappels '+r.status)}
 const ntKey=()=>{const n=NT(),d=dk();return [d,score(d),streak(),n.am,n.pm,st.user.f].join('|')};
 function ntBody(sub){const n=NT(),j=sub.toJSON(),d=dk();let tz='Europe/Paris';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||tz}catch(e){}return {p:{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,name:st.user.f||'',tz,am:n.am||'',pm:n.pm||'',day:d,score:score(d),streak:streak()}}}
+/* si la clé publique des rappels change, le téléphone se réabonne tout seul (l'autorisation est déjà donnée) */
+async function ntSub(reg,ask){let sub=await reg.pushManager.getSubscription();const want=b64u(VAPID);
+ if(sub){let same=true;try{const k=sub.options&&sub.options.applicationServerKey;if(k){const a=new Uint8Array(k);same=a.length===want.length&&a.every((v,i)=>v===want[i])}}catch(e){}
+  if(!same){try{await sbRpc('primus_unsub',{ep:sub.endpoint})}catch(e){}await sub.unsubscribe();sub=null}}
+ if(!sub&&(ask||Notification.permission==='granted'))sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:want});return sub}
 async function ntOn(){if(!pushOK()){toast('Ton téléphone ne permet pas les rappels ici.');return 'no'}
  if(isIOS&&!isApp){toast('Ajoute d’abord Primus à ton écran d’accueil, puis ouvre-le depuis l’icône.');return 'err'}
  let perm='default';try{perm=await Notification.requestPermission()}catch(e){}
  if(perm!=='granted'){toast('Rappels refusés. Tu peux les autoriser dans les réglages du téléphone.');return 'no'}
- try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
-  await sbRpc('primus_sub',ntBody(sub));const n=NT();n.on=1;n.ep=sub.endpoint;n.sy=ntKey();save();return 'ok'}catch(e){toast('Les rappels n’ont pas pu s’activer. Réessaie plus tard.');return 'err'}}
+ try{const reg=await navigator.serviceWorker.ready;const sub=await ntSub(reg,1);
+  await sbRpc('primus_sub',ntBody(sub));const n=NT();n.on=1;n.ep=sub.endpoint;n.sy=ntKey();n.vk=VAPID;save();return 'ok'}catch(e){toast('Les rappels n’ont pas pu s’activer. Réessaie plus tard.');return 'err'}}
 async function ntOff(){const n=NT();try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();const ep=sub?sub.endpoint:n.ep;if(ep)await sbRpc('primus_unsub',{ep});if(sub)await sub.unsubscribe()}catch(e){}n.on=0;n.ep='';n.sy='';save()}
-let ntT=null;function ntSync(){const n=st.notif;if(!n||!n.on||!pushOK())return;const k=ntKey();if(k===n.sy)return;clearTimeout(ntT);ntT=setTimeout(async()=>{try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub){n.on=0;save();return}await sbRpc('primus_sub',ntBody(sub));n.sy=k;n.ep=sub.endpoint;save()}catch(e){}},1500)}
+let ntT=null;function ntSync(){const n=st.notif;if(!n||!n.on||!pushOK())return;const k=ntKey();if(k===n.sy&&n.vk===VAPID)return;clearTimeout(ntT);ntT=setTimeout(async()=>{try{const reg=await navigator.serviceWorker.ready,sub=await ntSub(reg,0);if(!sub){n.on=0;save();return}await sbRpc('primus_sub',ntBody(sub));n.sy=k;n.vk=VAPID;n.ep=sub.endpoint;save()}catch(e){}},1500)}
 const NTPRIV='Pour savoir s’il faut t’envoyer le rappel du soir, Primus envoie ton prénom, tes heures de rappel, ta note du jour et ta série. Rien d’autre. Tu peux couper quand tu veux dans Réglages.';
 
 /* nouveautés (cloche) : la plus récente en premier. Ajouter une entrée à chaque mise en ligne. */

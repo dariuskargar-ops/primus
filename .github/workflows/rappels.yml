@@ -21,6 +21,6 @@ jobs:
       - run: node send.js
         working-directory: push
         env:
-          VAPID_PUBLIC_KEY: BLFt6rOKdkzrdM7p8Ooa62CwBUtA2PO_7bVsaOXj6BOLTX1LUhoFpARL3c4Iz3yKow0tAkve3OlBqsNBBF-E-XQ
+          VAPID_PUBLIC_KEY: BEM3HjVHa1tCHrXZdvr_lQIsZHq3GAm6PKxoyH1oIeV4ErcCl6L6aRu_j4Z6ZG3KS_9bzNYxdCGgOrRlJF5jsqQ
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}

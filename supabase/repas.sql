@@ -13,6 +13,7 @@ revoke all on public.meal_scans from anon, authenticated;
 -- Réserve une photo. Renvoie 'ok', 'dev' (limite du téléphone atteinte) ou 'all' (plafond de l'appli atteint).
 create or replace function public.primus_scan_take(dev text) returns text
 language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
 declare d date := (now() at time zone 'Europe/Paris')::date; mine int; total int;
 begin
   perform pg_advisory_xact_lock(hashtext('primus_scan'));

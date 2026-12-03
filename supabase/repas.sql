@@ -1,4 +1,4 @@
--- Primus : limites des photos de repas (2 par jour et par téléphone, 40 par jour pour toute l'appli).
+-- Primus : limites des photos de repas (2 par jour et par téléphone, 8 par jour pour toute l'appli).
 -- À coller une seule fois dans Supabase : SQL Editor > New query > coller > Run.
 
 create table if not exists public.meal_scans (
@@ -19,7 +19,7 @@ begin
   select coalesce(sum(n),0) into total from meal_scans where day = d;
   select coalesce(n,0) into mine from meal_scans where day = d and meal_scans.dev = primus_scan_take.dev;
   if coalesce(mine,0) >= 2 then return 'dev'; end if;
-  if total >= 40 then return 'all'; end if;
+  if total >= 8 then return 'all'; end if;
   insert into meal_scans (day, dev, n) values (d, primus_scan_take.dev, 1)
   on conflict (day, dev) do update set n = meal_scans.n + 1;
   delete from meal_scans where day < d - 7;

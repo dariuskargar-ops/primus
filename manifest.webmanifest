@@ -2,12 +2,14 @@
   "name": "Primus",
   "short_name": "Primus",
   "lang": "fr",
-  "scope": "./",
+  "id": "/primus/",
+  "start_url": "/primus/",
+  "scope": "/primus/",
   "display": "standalone",
   "background_color": "#0d0d0f",
   "theme_color": "#0d0d0f",
   "icons": [
-    {"src": "icon-180.png", "sizes": "180x180", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+    {"src": "/primus/icon-180.png?v=2", "sizes": "180x180", "type": "image/png", "purpose": "any"},
+    {"src": "/primus/icon-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any"}
   ]
 }

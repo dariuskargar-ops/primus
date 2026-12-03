@@ -282,8 +282,34 @@ nav.tabs button.on{color:var(--acc)}
 @media (prefers-reduced-motion:reduce){#view.vin>*,#view.vin .tiles>*,#view.vin .bar i,#view.vin .gem,.gem.ok .go,.chk.pop .ci,.chk.pop.on .ci::before,.btn.pop,.pgrid button.pop,.tabs button.on svg{animation:none!important}}
 @media (max-width:380px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.kpis{justify-content:center}.exr{grid-template-columns:1fr 56px auto auto auto}.exr .u{display:none}.hb{grid-template-columns:6.5em 1fr 4.4em}}
 </style>
+<style id="splash-css">
+/* animation d'ouverture : environ 1,6 s, un tap pour passer, rien si le téléphone demande moins d'animations */
+#splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 45%,#1a1c3a 0%,#0d0d0f 62%);animation:spOut .55s 1.25s cubic-bezier(.6,0,.2,1) forwards;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#splash .sp-in{display:grid;justify-items:center;gap:18px;transform:translateY(8px)}
+#splash svg{width:132px;height:132px;overflow:visible}
+#splash .sp-glow{position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(140,151,255,.45),rgba(42,60,255,0) 65%);filter:blur(10px);opacity:0;animation:spGlow 1.4s .1s ease-out forwards}
+#splash .sp-bar{transform-origin:21.5px 50px;transform:scaleY(0);animation:spBar .5s .05s cubic-bezier(.2,.9,.2,1) forwards}
+#splash .sp-dia{transform-origin:35px 26px;transform:scale(.2) rotate(-135deg);opacity:0;animation:spDia .7s .28s cubic-bezier(.3,1.5,.5,1) forwards}
+#splash .sp-flap{transform-origin:35px 26px;opacity:0;transform:scale(.6);animation:spFlap .35s .72s ease-out forwards}
+#splash .sp-shine{transform:translateX(-70px) skewX(-20deg);animation:spShine .6s .8s ease-in-out forwards}
+#splash .sp-ring{transform-origin:32px 32px;opacity:0;animation:spRing .9s .62s ease-out forwards}
+#splash .sp-word{font:800 22px/1 Archivo,Inter,system-ui,sans-serif;color:#fff;letter-spacing:.9em;margin-right:-.9em;opacity:0;animation:spWord .6s .78s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes spBar{to{transform:scaleY(1)}}
+@keyframes spDia{to{transform:none;opacity:1}}
+@keyframes spFlap{to{transform:none;opacity:.35}}
+@keyframes spShine{to{transform:translateX(90px) skewX(-20deg)}}
+@keyframes spRing{0%{opacity:.8;transform:scale(.7)}100%{opacity:0;transform:scale(1.9)}}
+@keyframes spGlow{0%{opacity:0;transform:scale(.6)}50%{opacity:1}100%{opacity:.55;transform:scale(1)}}
+@keyframes spWord{from{opacity:0;letter-spacing:.9em;filter:blur(6px)}to{opacity:1;letter-spacing:.42em;margin-right:-.42em;filter:none}}
+@keyframes spOut{to{opacity:0;transform:scale(1.08);filter:blur(8px);visibility:hidden}}
+#splash.out{animation:spOut .3s ease forwards}
+@media (prefers-reduced-motion:reduce){#splash{display:none}}
+</style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sp-glow"></div><div class="sp-in"><svg viewBox="0 0 64 64"><defs><clipPath id="spclip"><rect x="17" y="14" width="9" height="36" rx="4.5"/><path d="M35 13 L48 26 L35 39 L22 26Z"/></clipPath><linearGradient id="spg" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><circle class="sp-ring" cx="32" cy="32" r="26" fill="none" stroke="#8c97ff" stroke-width="1.2"/><rect class="sp-bar" x="17" y="14" width="9" height="36" rx="4.5" fill="#8c97ff"/><path class="sp-dia" d="M35 13 L48 26 L35 39 L22 26Z" fill="#fff"/><path class="sp-flap" d="M35 13 L48 26 L35 26Z" fill="#2a3cff"/><g clip-path="url(#spclip)"><rect class="sp-shine" x="0" y="0" width="16" height="64" fill="url(#spg)"/></g></svg><div class="sp-word">PRIMUS</div></div></div>
+<script>(function(){var s=document.getElementById('splash');if(!s)return;var done=function(){if(s&&s.parentNode)s.parentNode.removeChild(s);s=null};s.addEventListener('click',function(){if(s){s.className='out';setTimeout(done,320)}});setTimeout(done,1900)})();</script>
+
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0d0d0f"/><rect x=".5" y=".5" width="63" height="63" rx="15.5" fill="none" stroke="#ffffff" stroke-opacity=".14"/><rect x="17" y="14" width="9" height="36" rx="4.5" fill="#8c97ff"/><path d="M35 13 L48 26 L35 39 L22 26Z" fill="#fff"/><path d="M35 13 L48 26 L35 26Z" fill="#2a3cff" opacity=".35"/></symbol>
 </svg>
@@ -935,7 +961,7 @@ let ntT=null;function ntSync(){const n=st.notif;if(!n||!n.on||!pushOK())return;c
 const NTPRIV='Pour savoir s’il faut t’envoyer le rappel du soir, Primus envoie ton prénom, tes heures de rappel, ta note du jour et ta série. Rien d’autre. Tu peux couper quand tu veux dans Réglages.';
 
 /* nouveautés (cloche) : la plus récente en premier. Ajouter une entrée à chaque mise en ligne. */
-const UPD=[{id:'2026-12-03d',t:'Cuisine : manger selon ton cycle 🌙',l:['Si tu as des règles, active « Manger selon mon cycle » dans la Cuisine : des conseils pour les jours de règles (fer, crampes) et de SPM (envies de sucre, calcium), avec des recettes riches en fer.','Facultatif, sans effet sur ta note, et rien n’est envoyé. C’est le même réglage que dans le Sport.']},{id:'2026-12-03c',t:'Argent plus clair, Culture G plus variée',l:['Argent : en haut, juste ce qu’il te reste, le pourcentage dépensé et « Dans les temps ». Le reste est rangé dans « Voir le détail ».','Argent : le budget que tu donnes à une catégorie reste exactement celui que tu as tapé (40 € reste 40 €).','Culture G : 105 nouvelles questions (598 en tout), et Primus évite de te poser deux questions qui se ressemblent à moins de 3 semaines d’écart.']},{id:'2026-12-03b',t:'Primus s’anime ✨',l:['Des confettis quand ta journée est validée, et encore plus à 100/100.','Ta note monte en comptant, les écrans et les cartes arrivent en douceur, les cases rebondissent quand tu les coches.','Si ton téléphone est réglé sur « Réduire les animations », Primus reste calme.']},
+const UPD=[{id:'2026-12-03e',t:'Une nouvelle ouverture ✨',l:['Quand tu ouvres Primus, le logo se construit avant d’arriver sur l’appli. Touche l’écran pour passer directement.']},{id:'2026-12-03d',t:'Cuisine : manger selon ton cycle 🌙',l:['Si tu as des règles, active « Manger selon mon cycle » dans la Cuisine : des conseils pour les jours de règles (fer, crampes) et de SPM (envies de sucre, calcium), avec des recettes riches en fer.','Facultatif, sans effet sur ta note, et rien n’est envoyé. C’est le même réglage que dans le Sport.']},{id:'2026-12-03c',t:'Argent plus clair, Culture G plus variée',l:['Argent : en haut, juste ce qu’il te reste, le pourcentage dépensé et « Dans les temps ». Le reste est rangé dans « Voir le détail ».','Argent : le budget que tu donnes à une catégorie reste exactement celui que tu as tapé (40 € reste 40 €).','Culture G : 105 nouvelles questions (598 en tout), et Primus évite de te poser deux questions qui se ressemblent à moins de 3 semaines d’écart.']},{id:'2026-12-03b',t:'Primus s’anime ✨',l:['Des confettis quand ta journée est validée, et encore plus à 100/100.','Ta note monte en comptant, les écrans et les cartes arrivent en douceur, les cases rebondissent quand tu les coches.','Si ton téléphone est réglé sur « Réduire les animations », Primus reste calme.']},
 {id:'2026-12-03a',t:'Nouveau : ton plat en photo 📷',l:['Dans Cuisine, « Mes calories » : prends ton assiette en photo, et Primus estime les calories, les protéines, les glucides et les lipides.','Tu choisis ta portion, puis tu l’ajoutes à ton compteur du jour. 2 photos par jour.','C’est une estimation de l’IA : elle peut se tromper de 20 à 30 %. La photo n’est pas gardée.']},
 {id:'2026-12-02a',t:'Cuisine : calories et plat maison',l:['Nouveau dans Cuisine : « Mes calories ». Entre ton âge, ta taille, ton poids, ton activité et ton objectif : Primus calcule combien manger par jour, avec tes protéines. Un petit compteur du jour est là si tu veux.','Le bouton « J’ai mangé un plat fait maison aujourd’hui » est maintenant dans l’onglet Cuisine : n’importe quel plat que tu cuisines compte, pas seulement les recettes Primus.','Corrigé : le fond « Particules » s’anime à nouveau, et l’appli ne zoome plus quand tu touches vite l’écran.']},
 {id:'2026-12-01g',t:'Nouveau : les rappels 🔔',l:['Un rappel le matin pour lancer ta journée, et un le soir seulement si ta journée n’est pas encore validée.','Tu choisis tes heures dans Réglages, et tu peux les couper quand tu veux.']},

@@ -250,6 +250,36 @@ nav.tabs button.on{color:var(--acc)}
 .mvb{display:flex;gap:4px}.mvb .ib{width:34px;height:34px;background:var(--line);color:var(--ink);font-size:15px}
 :root.light .gem .gn b{text-shadow:0 1px 10px rgba(255,255,255,.85)}:root.light .gem .gn small{text-shadow:none}
 @media (prefers-reduced-motion:reduce){#bgfx,#bgfx::before,#bgfx::after{animation:none!important}}
+/* ---------- animations ---------- */
+@keyframes vin{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes barin{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.28)}65%{transform:scale(.92)}100%{transform:scale(1)}}
+@keyframes popb{0%{transform:scale(1)}40%{transform:scale(.95)}100%{transform:scale(1)}}
+@keyframes glow{0%,100%{stroke-opacity:.45;stroke-width:1.5}50%{stroke-opacity:1;stroke-width:3}}
+@keyframes ring{from{transform:scale(.6);opacity:.7}to{transform:scale(1.9);opacity:0}}
+@keyframes gemin{0%{transform:scale(.7) rotate(-8deg);opacity:0}60%{transform:scale(1.06) rotate(2deg);opacity:1}100%{transform:none}}
+#view.vin>*,#view.vin .tiles>*{animation:vin .5s cubic-bezier(.2,.8,.2,1) both}
+#view.vin>*:nth-child(2),#view.vin .tiles>*:nth-child(2){animation-delay:.05s}
+#view.vin>*:nth-child(3),#view.vin .tiles>*:nth-child(3){animation-delay:.1s}
+#view.vin>*:nth-child(4),#view.vin .tiles>*:nth-child(4){animation-delay:.15s}
+#view.vin>*:nth-child(5),#view.vin .tiles>*:nth-child(5){animation-delay:.2s}
+#view.vin>*:nth-child(6),#view.vin .tiles>*:nth-child(6){animation-delay:.25s}
+#view.vin>*:nth-child(n+7),#view.vin .tiles>*:nth-child(n+7){animation-delay:.3s}
+#view.vin .bar i{transform-origin:left;animation:barin .9s .25s cubic-bezier(.2,.8,.2,1) both}
+#view.vin .gem{animation:gemin .7s cubic-bezier(.2,.8,.2,1) both}
+.gem.ok .go{animation:glow 2.6s ease-in-out infinite}
+.btn,.tl-hd,.chk,.pgrid button,.tabs button{transition:transform .12s ease;-webkit-tap-highlight-color:transparent}
+.btn:active,.pgrid button:active,.tabs button:active{transform:scale(.95)}
+.tl-hd:active{transform:scale(.98)}
+.chk:active .ci{transform:scale(.85)}
+.chk.pop .ci{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.chk.pop.on .ci{box-shadow:0 0 0 0 var(--acc)}
+.chk.pop.on .ci::before{content:"";position:absolute;width:24px;height:24px;border-radius:50%;border:2px solid var(--acc);animation:ring .6s ease-out both}
+.chk .ci{position:relative}
+.btn.pop,.pgrid button.pop{animation:popb .35s ease}
+.tabs button.on svg{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+#fxc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+@media (prefers-reduced-motion:reduce){#view.vin>*,#view.vin .tiles>*,#view.vin .bar i,#view.vin .gem,.gem.ok .go,.chk.pop .ci,.chk.pop.on .ci::before,.btn.pop,.pgrid button.pop,.tabs button.on svg{animation:none!important}}
 @media (max-width:380px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.kpis{justify-content:center}.exr{grid-template-columns:1fr 56px auto auto auto}.exr .u{display:none}.hb{grid-template-columns:6.5em 1fr 4.4em}}
 </style>
 </head>
@@ -800,7 +830,7 @@ let ntT=null;function ntSync(){const n=st.notif;if(!n||!n.on||!pushOK())return;c
 const NTPRIV='Pour savoir s’il faut t’envoyer le rappel du soir, Primus envoie ton prénom, tes heures de rappel, ta note du jour et ta série. Rien d’autre. Tu peux couper quand tu veux dans Réglages.';
 
 /* nouveautés (cloche) : la plus récente en premier. Ajouter une entrée à chaque mise en ligne. */
-const UPD=[
+const UPD=[{id:'2026-12-03b',t:'Primus s’anime ✨',l:['Des confettis quand ta journée est validée, et encore plus à 100/100.','Ta note monte en comptant, les écrans et les cartes arrivent en douceur, les cases rebondissent quand tu les coches.','Si ton téléphone est réglé sur « Réduire les animations », Primus reste calme.']},
 {id:'2026-12-03a',t:'Nouveau : ton plat en photo 📷',l:['Dans Cuisine, « Mes calories » : prends ton assiette en photo, et Primus estime les calories, les protéines, les glucides et les lipides.','Tu choisis ta portion, puis tu l’ajoutes à ton compteur du jour. 2 photos par jour.','C’est une estimation de l’IA : elle peut se tromper de 20 à 30 %. La photo n’est pas gardée.']},
 {id:'2026-12-02a',t:'Cuisine : calories et plat maison',l:['Nouveau dans Cuisine : « Mes calories ». Entre ton âge, ta taille, ton poids, ton activité et ton objectif : Primus calcule combien manger par jour, avec tes protéines. Un petit compteur du jour est là si tu veux.','Le bouton « J’ai mangé un plat fait maison aujourd’hui » est maintenant dans l’onglet Cuisine : n’importe quel plat que tu cuisines compte, pas seulement les recettes Primus.','Corrigé : le fond « Particules » s’anime à nouveau, et l’appli ne zoome plus quand tu touches vite l’écran.']},
 {id:'2026-12-01g',t:'Nouveau : les rappels 🔔',l:['Un rappel le matin pour lancer ta journée, et un le soir seulement si ta journée n’est pas encore validée.','Tu choisis tes heures dans Réglages, et tu peux les couper quand tu veux.']},
@@ -1937,11 +1967,30 @@ const UIK='primus-ui';let uiOpen={};try{uiOpen=JSON.parse(localStorage.getItem(U
 const dKey=el=>el.dataset.keep||(tab+'|'+((el.querySelector('summary')||{}).textContent||'').replace(/[0-9·,.€%]+/g,'').trim());
 function keepOpen(root){if(root)root.querySelectorAll('details').forEach(el=>{if(el.id==='addd')return;const k=dKey(el);if(k in uiOpen)el.open=!!uiOpen[k]})}
 document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest('summary');if(!s)return;const el=s.parentElement;if(!el||el.tagName!=='DETAILS'||el.id==='addd')return;setTimeout(()=>{uiOpen[dKey(el)]=el.open;try{localStorage.setItem(UIK,JSON.stringify(uiOpen))}catch(e){}},0)},true);
+/* ---------- animations ---------- */
+let fxIn=true,fxHit=null,fxS=null,fxBig=null;
+const fxCalm=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+function fxCount(el,from,to){if(fxCalm()||from===to){el.textContent=to;return}const t0=performance.now(),d=Math.min(1100,450+Math.abs(to-from)*12);el.textContent=from;
+const f=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);if(!el.isConnected)return;el.textContent=Math.round(from+(to-from)*e);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function fxConfetti(big){if(fxCalm())return;const old=document.getElementById('fxc');if(old)old.remove();const c=document.createElement('canvas');c.id='fxc';document.body.appendChild(c);
+const r=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;c.width=W*r;c.height=H*r;const x=c.getContext('2d');x.scale(r,r);
+const cs=getComputedStyle(document.documentElement),col=[cs.getPropertyValue('--acc').trim()||'#a78bfa',cs.getPropertyValue('--acc2').trim()||'#7c3aed','#ffd166','#ffffff','#06d6a0','#ff6b9d'];
+const N=big?180:120,P=[];for(let i=0;i<N;i++){const side=i%2;P.push({x:side?W+10:-10,y:H*.62,vx:(side?-1:1)*(3+Math.random()*8),vy:-(9+Math.random()*10),w:6+Math.random()*6,h:4+Math.random()*5,r:Math.random()*6.3,vr:(Math.random()-.5)*.35,c:col[i%col.length],o:1})}
+const t0=performance.now();const f=t=>{const el=t-t0;x.clearRect(0,0,W,H);let live=0;for(const p of P){p.vy+=.32;p.vx*=.985;p.vy*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;if(el>1600)p.o=Math.max(0,p.o-.025);if(p.o>0&&p.y<H+20)live++;x.save();x.globalAlpha=p.o;x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*1.7)));x.restore()}
+if(live&&el<4000)requestAnimationFrame(f);else c.remove()};requestAnimationFrame(f);try{navigator.vibrate&&navigator.vibrate([18,40,18])}catch(e){}}
+function fxAfter(){const v=$('#view');if(fxIn&&!fxCalm()){v.classList.remove('vin');void v.offsetWidth;v.classList.add('vin');clearTimeout(fxAfter.t);fxAfter.t=setTimeout(()=>v.classList.remove('vin'),1300)}
+if(fxHit&&performance.now()-fxHit.t<800){const el=[...v.querySelectorAll('[data-act="'+fxHit.a+'"]')].find(e=>(e.dataset.k||e.dataset.p||e.dataset.i||e.dataset.n||'')===fxHit.k);if(el){el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),600)}}fxHit=null;
+const b=v.querySelector('.gem .big');if(b){const to=+b.textContent||0;fxCount(b,fxIn?0:(fxBig===null?to:fxBig),to);fxBig=to}
+if(st.onb){const s=score(dk());let seen='';try{seen=localStorage.getItem('primus-fx-day')||''}catch(e){}
+if(fxS!==null&&s>=60&&fxS<60&&seen!==dk()){setTimeout(()=>{fxConfetti(s>=100);toast('🎉 Journée validée ! Ta série continue.')},fxIn?500:150);try{localStorage.setItem('primus-fx-day',dk())}catch(e){}}
+else if(fxS!==null&&s>=100&&fxS<100&&seen!==dk()+'p'){try{localStorage.setItem('primus-fx-day',dk()+'p')}catch(e){}setTimeout(()=>{fxConfetti(true);toast('💎 100/100 : journée parfaite !')},150)}fxS=s}
+fxIn=false}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(b)fxHit={a:b.dataset.act,k:b.dataset.k||b.dataset.p||b.dataset.i||b.dataset.n||'',t:performance.now()}},true);
 function render(){ro.disconnect();freezePast();setTimeout(ntSync,0);{const b=$('#bdot');if(b)b.hidden=!st.onb||st.updSeen===UPD[0].id}{const g=checkUnlock();if(g)setTimeout(()=>toast('🔓 21 jours validés d’affilée : tu peux ajouter un pilier !'),300)}$('#dt').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
 if(tab!=='today'&&tab!=='stats'&&tab!=='settings'&&!st.pillars.includes(tab))tab='today';
 {const cb=$('#calb');if(cb)calTop=cb.scrollTop}$('#view').innerHTML=(PIL.some(x=>x.id===tab)?noteBox(tab):'')+V[tab]();keepOpen($('#view'));{const cb=$('#calb');if(cb){if(calTop===null){const ms=st.rev.slots.filter(x=>x.d>=revWeek&&x.d<addDays(revWeek,7)).map(x=>tm(x.t)).filter(v=>v!==null);calTop=Math.max(0,((ms.length?Math.min(...ms):480)-CAL0*60-30)/60*CALH)}cb.scrollTop=calTop}else calTop=null}
 {const nt=navTabs(),tb=$('#tabs');$('nav.tabs').classList.toggle('many',nt.length>5);tb.innerHTML=nt.map(t=>`<button class="${tab===t[0]?'on':''}" data-act="tab" data-t="${t[0]}">${ICO[t[0]]}<span>${esc(t[1])}</span></button>`).join('');const on=tb.querySelector('.on');if(on&&tb.scrollWidth>tb.clientWidth)tb.scrollLeft=on.offsetLeft-(tb.clientWidth-on.offsetWidth)/2}
-['ch14','chS','chP','chM'].forEach(id=>{const c=document.getElementById(id);if(c)ro.observe(c)});drawCharts()}
+['ch14','chS','chP','chM'].forEach(id=>{const c=document.getElementById(id);if(c)ro.observe(c)});drawCharts();fxAfter()}
 
 
 /* ---------- figurines d'exercices ---------- */
@@ -2149,7 +2198,7 @@ const reRender=()=>$('#onb').classList.contains('open')?renderOnb():render();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,D=b.dataset,today=dk();
 if(a!==arm)arm='';if(a!=='gDelLog')gDelArm='';
 switch(a){
-case 'tab':if(sv)closeSheet();lpf=null;spPick=null;if(D.t!==tab)cmode='daily';tab=D.t;qPick=null;hintOn=false;render();scrollTo(0,0);break;
+case 'tab':if(D.t!==tab)fxIn=true;if(sv)closeSheet();lpf=null;spPick=null;if(D.t!==tab)cmode='daily';tab=D.t;qPick=null;hintOn=false;render();scrollTo(0,0);break;
 case 'tile':homeOpen=homeOpen===D.p?null:D.p;render();if(homeOpen){const t=document.querySelector('.tile.open');t&&t.scrollIntoView({behavior:'smooth',block:'nearest'})}break;
 case 'hint':hintOn=!hintOn;render();break;
 case 'lAdd':addPages(+D.n);save();render();toast('+'+D.n+' pages');break;

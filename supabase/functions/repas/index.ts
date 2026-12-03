@@ -71,6 +71,7 @@ Deno.serve(async (req) => {
   // Limites : 2 photos par jour et par téléphone, plafond total par jour pour toute l'appli.
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, cleServeur());
   const { data: ok, error } = await sb.rpc("primus_scan_take", { dev });
+  if (error) { console.error("RPC primus_scan_take :", error.message, error.code, error.hint); }
   if (error) return out(500, { erreur: "Service indisponible, réessaie plus tard", detail: error.message });
   if (ok === "dev") return out(429, { erreur: "Tu as déjà utilisé tes 2 photos aujourd'hui. Reviens demain !" });
   if (ok === "all") return out(429, { erreur: "Trop de photos aujourd'hui sur Primus. Réessaie demain." });
@@ -97,7 +98,8 @@ Deno.serve(async (req) => {
     const p = r.parsed_output;
     if (!p.est_un_repas) await restituer(); // une photo sans nourriture ne compte pas
     return out(200, p);
-  } catch (_e) {
+  } catch (e) {
+    console.error("Analyse :", String(e));
     await restituer();
     return out(502, { erreur: "L'analyse n'a pas marché. Réessaie dans un moment." });
   }

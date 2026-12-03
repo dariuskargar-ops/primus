@@ -35,6 +35,13 @@ Pense à l'huile, au beurre et aux sauces probables, sans les exagérer.
 « remarque » : une phrase courte et utile en français (ex. ce qui rend l'estimation incertaine). Pas de conseil médical.
 Si la photo ne montre pas de nourriture, mets est_un_repas à false, une liste vide et explique-le dans remarque.`;
 
+// Clé serveur fournie automatiquement par Supabase (ancien ou nouveau format).
+function cleServeur(): string {
+  const v = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY");
+  if (v) return v;
+  try { const all = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); return String(Object.values(all)[0] || ""); } catch { return ""; }
+}
+
 function cors(origin: string | null) {
   const o = origin && ORIGINS.includes(origin) ? origin : ORIGINS[0];
   return {
@@ -62,7 +69,7 @@ Deno.serve(async (req) => {
   if (!image || image.length > MAX_B64 || !/^[A-Za-z0-9+/=]+$/.test(image)) return out(400, { erreur: "Photo trop lourde ou illisible" });
 
   // Limites : 2 photos par jour et par téléphone, plafond total par jour pour toute l'appli.
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, cleServeur());
   const { data: ok, error } = await sb.rpc("primus_scan_take", { dev });
   if (error) return out(500, { erreur: "Service indisponible, réessaie plus tard" });
   if (ok === "dev") return out(429, { erreur: "Tu as déjà utilisé tes 2 photos aujourd'hui. Reviens demain !" });

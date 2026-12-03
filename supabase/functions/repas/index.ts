@@ -37,7 +37,7 @@ Si la photo ne montre pas de nourriture, mets est_un_repas à false, une liste v
 
 // Clé serveur fournie automatiquement par Supabase (ancien ou nouveau format).
 function cleServeur(): string {
-  const v = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY");
+  const v = Deno.env.get("PRIMUS_SECRET") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY");
   if (v) return v;
   try { const all = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); return String(Object.values(all)[0] || ""); } catch { return ""; }
 }
@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
   // Limites : 2 photos par jour et par téléphone, plafond total par jour pour toute l'appli.
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, cleServeur());
   const { data: ok, error } = await sb.rpc("primus_scan_take", { dev });
-  if (error) return out(500, { erreur: "Service indisponible, réessaie plus tard" });
+  if (error) return out(500, { erreur: "Service indisponible, réessaie plus tard", detail: error.message });
   if (ok === "dev") return out(429, { erreur: "Tu as déjà utilisé tes 2 photos aujourd'hui. Reviens demain !" });
   if (ok === "all") return out(429, { erreur: "Trop de photos aujourd'hui sur Primus. Réessaie demain." });
 

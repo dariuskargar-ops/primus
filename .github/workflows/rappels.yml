@@ -1,7 +1,7 @@
 name: Rappels Primus
+# Les rappels partent maintenant de Supabase toutes les 5 minutes (supabase/functions/rappels + supabase/rappels-cron.sql).
+# Ce workflow ne se lance plus tout seul. Il reste là en secours, à la main uniquement.
 on:
-  schedule:
-    - cron: '*/15 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,6 @@ jobs:
       - run: node send.js
         working-directory: push
         env:
-          VAPID_PUBLIC_KEY: BEM3HjVHa1tCHrXZdvr_lQIsZHq3GAm6PKxoyH1oIeV4ErcCl6L6aRu_j4Z6ZG3KS_9bzNYxdCGgOrRlJF5jsqQ
+          VAPID_PUBLIC_KEY: BNCuSMQ39mBQL4Patr9J61CJ3e0ytA-SsWv5XN64DCrTljOcadarzAzasu3u6cLgWmI43L_UjWbSyRBjLSyRJas
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}

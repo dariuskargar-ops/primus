@@ -938,7 +938,7 @@ const KEY='primus-test-v2';
 const fbBox=()=>`<p class="mute sm">Un bug, une idée, un truc pas clair ? Écris-le ici : ${FB_KEY?'appuie sur Envoyer, et il arrive directement chez moi.':(FB_TO?'ton appli Mail s’ouvre':'ton téléphone te propose de l’envoyer (WhatsApp, Messages, Mail…)')+' avec le message prêt, tu n’as plus qu’à appuyer sur Envoyer.'}</p><textarea id="fbk" maxlength="1500" placeholder="Ton message" style="min-height:110px"></textarea><button class="btn wide" data-act="feedback" style="margin-top:8px">Envoyer mon feedback</button>`;
 const FB_KEY='67b5237b-1f0a-4407-be7b-2d0e72a46134',FB_TO='';let fbSending=false;
 /* rappels (notifications) : seulement si le testeur dit oui. Envoyé à Supabase : prénom, heures choisies, note du jour, série. Rien d'autre. */
-const SB_URL='https://bbspgzjaijtcburwbjeo.supabase.co',SB_KEY='sb_publishable__43y5VHKWDUVI5aDvVuYHw_uJnleqAw',VAPID='BEM3HjVHa1tCHrXZdvr_lQIsZHq3GAm6PKxoyH1oIeV4ErcCl6L6aRu_j4Z6ZG3KS_9bzNYxdCGgOrRlJF5jsqQ';
+const SB_URL='https://bbspgzjaijtcburwbjeo.supabase.co',SB_KEY='sb_publishable__43y5VHKWDUVI5aDvVuYHw_uJnleqAw',VAPID='BNCuSMQ39mBQL4Patr9J61CJ3e0ytA-SsWv5XN64DCrTljOcadarzAzasu3u6cLgWmI43L_UjWbSyRBjLSyRJas';
 const NT=()=>st.notif||(st.notif={on:0,am:'08:30',pm:'20:00',ep:'',sy:'',ask:0});
 const pushOK=()=>!inFrame&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 function b64u(x){const b=atob((x+'='.repeat((4-x.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}

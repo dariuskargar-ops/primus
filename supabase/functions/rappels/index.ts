@@ -5,7 +5,7 @@
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const VAPID_PUBLIC_DEFAUT = "BEM3HjVHa1tCHrXZdvr_lQIsZHq3GAm6PKxoyH1oIeV4ErcCl6L6aRu_j4Z6ZG3KS_9bzNYxdCGgOrRlJF5jsqQ";
+const VAPID_PUBLIC_DEFAUT = "BNCuSMQ39mBQL4Patr9J61CJ3e0ytA-SsWv5XN64DCrTljOcadarzAzasu3u6cLgWmI43L_UjWbSyRBjLSyRJas";
 const clean = (v: string | undefined) => String(v || "").replace(/\s+/g, "").replace(/^["']+|["']+$/g, "");
 
 type Row = { endpoint: string; p256dh: string; auth: string; name?: string; tz?: string; am?: string; pm?: string;

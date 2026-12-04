@@ -61,16 +61,14 @@ async function token(){if(!ses)throw new Error('login');if(Date.now()>ses.exp-60
 async function api(path,opt={}){const t=await token();const r=await fetch(SB+'/rest/v1/'+path,{...opt,headers:{apikey:KEY,Authorization:'Bearer '+t,'Content-Type':'application/json',...(opt.headers||{})}});
  if(r.status===401){ses.exp=0;keep();throw new Error('login')}if(!r.ok)throw new Error('erreur '+r.status);const tx=await r.text();return tx?JSON.parse(tx):null}
 
-function login(step,msg){clearInterval(timer);app.innerHTML=`<h1>Primus admin</h1><div class="card"><h2>${step===2?'Recopie ton code':'Connexion'}</h2>
-${step===2?`<p class="mute sm">Un code vient d’être envoyé à ${esc(email)}. Regarde aussi tes spams.</p><input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="Code reçu par e-mail" maxlength="10"><button class="btn" id="go" style="width:100%">Entrer</button><button class="btn ghost sm" id="back" style="margin-top:10px">Changer d’e-mail</button>`
-:`<p class="mute sm">Tape ton e-mail : tu reçois un code pour entrer.</p><input id="em" type="email" autocomplete="email" placeholder="ton@email.fr" value="${esc(email)}"><button class="btn" id="go" style="width:100%">Recevoir mon code</button>`}
+function login(step,msg){clearInterval(timer);app.innerHTML=`<h1>Primus admin</h1><div class="card"><h2>Connexion</h2>
+<p class="mute sm">Ton e-mail et le mot de passe choisis dans Supabase.</p><input id="em" type="email" autocomplete="username" placeholder="ton@email.fr" value="${esc(email||(ses&&ses.email)||'')}"><input id="pw" type="password" autocomplete="current-password" placeholder="Mot de passe"><button class="btn" id="go" style="width:100%">Entrer</button>
 <p id="msg" class="sm" style="color:var(--bad)">${esc(msg||'')}</p></div>`;
  const go=$('#go');go.onclick=async()=>{go.disabled=true;$('#msg').textContent='';try{
-  if(step===2){const c=$('#code').value.replace(/\D/g,'');if(c.length<6)throw new Error('Le code a au moins 6 chiffres.');setSes(await auth('verify',{type:'email',email,token:c}));boot()}
-  else{email=$('#em').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(email))throw new Error('E-mail pas valide.');await auth('otp',{email,create_user:false});login(2)}}
-  catch(e){go.disabled=false;$('#msg').textContent=/rate|security purposes/i.test(e.message)?'Trop de codes demandés : attends quelques minutes.':/not found|signups not allowed|Signups/i.test(e.message)?'Cet e-mail n’a pas de compte (voir les étapes de mise en place).':/expired|invalid/i.test(e.message)?'Code faux ou expiré.':e.message}};
- const b=$('#back');if(b)b.onclick=()=>login(1);
- const inp=$('#code')||$('#em');inp.focus();inp.onkeydown=e=>{if(e.key==='Enter')go.click()}}
+  email=$('#em').value.trim().toLowerCase();const pw=$('#pw').value;if(!/^\S+@\S+\.\S+$/.test(email))throw new Error('E-mail pas valide.');if(!pw)throw new Error('Tape ton mot de passe.');
+  setSes(await auth('token?grant_type=password',{email,password:pw}));boot()}
+  catch(e){go.disabled=false;$('#msg').textContent=/rate|security purposes/i.test(e.message)?'Trop d’essais : attends quelques minutes.':/invalid|credentials/i.test(e.message)?'E-mail ou mot de passe faux.':/confirm/i.test(e.message)?'Compte pas confirmé : coche Auto Confirm User dans Supabase.':e.message}};
+ ['#em','#pw'].forEach(k=>$(k).onkeydown=e=>{if(e.key==='Enter')go.click()});$(email?'#pw':'#em').focus()}
 
 async function boot(){if(!ses)return login(1);try{const ok=await api('rpc/primus_is_admin',{method:'POST',body:'{}'});
  if(ok!==true){app.innerHTML=`<h1>Primus admin</h1><div class="card"><p>Ce compte (${esc(ses.email)}) n’a pas accès au tableau de bord.</p><button class="btn ghost" id="out">Se déconnecter</button></div>`;$('#out').onclick=out;return}

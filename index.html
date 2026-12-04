@@ -2628,7 +2628,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBri
 
 /* ---------- statistiques du test pour Darius (seulement après « J'accepte ») ----------
    Envoyé à Supabase : identifiant au hasard du téléphone, prénom, piliers, note du jour et de chaque pilier,
-   temps passé (total et par onglet), nombre d'utilisations des fonctions. Jamais les montants, la spiritualité ni le cycle.
+   temps passé (total et par onglet), nombre d'utilisations des fonctions. Jamais les montants, le détail de la spiritualité (juste « prive » dans la liste des piliers) ni le cycle.
    Les données de l'appli (st) ne sont jamais effacées ni modifiées par ce bloc : il ajoute seulement st.use, st.cons, st.blk. */
 const USE_SKIP=new Set(['spiritualite']);
 const FN={play:'Séance guidée',gStart:'Séance à la salle',sQuick:'Séance rapide',newSes:'Séance créée',kcPhoto:'Photo du plat',kcAdd:'Calories ajoutées',mealAdd:'Calories ajoutées',recipe:'Recette ouverte',cook:'Recette cuisinée',addList:'Liste de courses',frAdd:'Frigo',addExp:'Dépense ajoutée',nospend:'Rien dépensé',savAdd:'Épargne',read:'Brief Actu lu',qAns:'Quiz du jour',fAns:'Culture G libre',hint:'Indice',lAdd:'Pages lues',lSave:'Pages lues',lAt:'Pages lues',lBook:'Livre choisi',saveSleep:'Nuit enregistrée',addSlot:'Révisions planifiées',addExam:'Partiel ajouté',plan:'Révisions organisées',wzOpen:'Mon pilier',meSave:'Mon pilier',card:'Carte partagée',avOpen:'Avatar',fbOpen:'Feedback',feedback:'Feedback',backup:'Sauvegarde',help:'Aide',news:'Nouveautés',ntYes:'Rappels activés'};
@@ -2657,7 +2657,7 @@ function consShow(){if(inFrame||!st.onb||st.cons||$('#cons'))return;const o=docu
  o.innerHTML=`<div style="max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 36px) 22px 40px"><div style="text-align:center"><svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><use href="#logo"/></svg></div>
 <h1 style="margin:16px 0 12px">Salut ${esc(st.user.f||'')} ! 👋</h1>
 <p>Petite nouveauté sur Primus 🙌 Pour continuer le test, j’ai besoin de ton accord pour mesurer ton utilisation de l’appli : temps passé, piliers faits, note du jour et fonctions utilisées. Ça m’aide à voir ce qui marche et ce qu’il faut améliorer.</p>
-<p style="margin-top:10px">Tes montants d’argent, ta spiritualité et ton cycle ne sont jamais envoyés, et tes données dans l’appli ne bougent pas.</p>
+<p style="margin-top:10px">Tes montants d’argent, le détail de ta spiritualité (elle apparaît juste comme « pilier privé ») et ton cycle ne sont jamais envoyés, et tes données dans l’appli ne bougent pas.</p>
 <p style="margin-top:10px">Merci pour ton aide, ça compte beaucoup pour moi 🙏<br><b>Darius</b></p>
 <details class="card sm" style="margin-top:18px"><summary>Le détail</summary><p class="mute sm" style="margin-top:8px">Envoyé à Darius seulement : ton prénom, tes piliers, ta note du jour et celle de chaque pilier, le temps passé dans l’appli et dans chaque onglet, et le nombre de fois où tu utilises chaque fonction. Ces statistiques sont gardées pendant le test, au plus tard 12 mois, puis supprimées. Tu peux demander à Darius de les supprimer quand tu veux. Accepter est une condition pour participer au test.</p></details>
 <button class="btn wide" id="consok" style="margin-top:20px;min-height:56px;font-size:18px">J’accepte</button></div>`;

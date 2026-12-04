@@ -2637,7 +2637,8 @@ async function usePing(bye){if(inFrame||!st.onb||!st.cons||pinging)return;if(nav
  const days=Object.keys(u).filter(k=>k===d||(!u[k].ok&&dayDiff(k,d)<=7)).map(k=>{const x=u[k],t={},p={};
   for(const j in x.t)t[j]=Math.round(x.t[j]);for(const q of pil){try{const v=pScore(q,k);if(v!==null&&v!==undefined)p[q]=Math.round(v)}catch(e){}}
   let n=null;try{n=Math.round(score(k))}catch(e){}return {d:k,s:Math.round(x.s),n,p,t,a:x.a}});
- const body={p:{dev:devId(),name:st.user.f||'',pillars:pil,cur:bye?'':(USE_SKIP.has(tab)?'':tab),bye:bye?'1':'',days}};
+ /* un pilier non envoyé (Spiritualité) apparaît seulement comme « Pilier privé » : ni son nom, ni sa note, ni son temps */
+ const body={p:{dev:devId(),name:st.user.f||'',pillars:st.pillars.map(q=>USE_SKIP.has(q)?'prive':q),cur:bye?'':(USE_SKIP.has(tab)?'':tab),bye:bye?'1':'',days}};
  pinging=true;
  try{const r=await fetch(SB_URL+'/rest/v1/rpc/primus_ping',{method:'POST',keepalive:!!bye,headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
   if(r.ok){const b=(await r.json())===true;days.forEach(x=>{if(x.d!==d&&u[x.d])u[x.d].ok=1});const was=!!st.blk;st.blk=b?1:0;save();if(was!==b)blkShow()}}catch(e){}

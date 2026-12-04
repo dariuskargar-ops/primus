@@ -279,6 +279,20 @@ nav.tabs button.on{color:var(--acc)}
 .btn.pop,.pgrid button.pop{animation:popb .35s ease}
 .tabs button.on svg{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
 #fxc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+/* réseau social (onglet Amis) */
+.ptitle{margin:4px 2px 12px}.sech{margin:18px 2px 10px;font-size:15px;color:var(--mute);font-weight:600}
+.sav{display:grid;place-items:center;border-radius:50%;background:var(--line);color:var(--ink);font-weight:700;flex:none}
+.sfh{display:flex;align-items:center;gap:12px}.sfh>div{flex:1;min-width:0}.sfh>div b,.sfh>div span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sfh svg{flex:none}
+.sscore{min-width:46px;height:46px;border-radius:99px;display:grid;place-items:center;font-weight:700;font-size:18px;border:2px solid var(--line);padding:0 6px}.sscore.ok{border-color:var(--good);color:var(--good)}
+.socl{display:grid;gap:10px}.socl>div{display:flex;gap:12px;align-items:flex-start}.socl>div>span{font-size:24px;line-height:1.2;width:32px;text-align:center;flex:none}.socl p{margin:0}
+.spil{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 2px}.spil span{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:99px;background:var(--line);color:var(--mute);font-size:12px}.spil span svg{width:15px;height:15px}.spil span i{font-style:normal}.spil span.on{color:var(--good);background:color-mix(in srgb,var(--good) 16%,transparent)}
+.duo{display:flex;gap:10px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--line)}.duo>span{font-size:22px}.duo b,.duo span.sm{display:block}
+.sre{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.sre button{min-height:38px;min-width:44px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);font-size:18px;background:var(--card)}.sre button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent)}.sre .nud{font-size:14px;font-weight:600;margin-left:auto}.sre .nud:disabled{opacity:.6}
+.smore{margin-top:8px;border:0;padding:0}
+.boss{display:flex;gap:12px;align-items:center;margin-top:12px}.boss .be{font-size:40px;line-height:1}.boss b,.boss small{display:block}.boss .bar i{background:linear-gradient(90deg,#ff6b6b,#ffb86b)}.boss.won .be{filter:grayscale(1);opacity:.6}
+.sgr{list-style:none;margin:0;padding:0;display:grid;gap:6px}.sgr li{display:flex;align-items:center;gap:10px}.sgr li em{font-style:normal;color:var(--mute);width:16px;text-align:right}.sgr li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sgr li.me span{font-weight:700}
+.scode{letter-spacing:2px;font-size:16px}.socn{border-color:var(--acc)}.socn>div+div{margin-top:4px}
+.socm{display:block;width:100%;text-align:left}.socm b,.socm span{display:block}.socm span{margin-top:3px}
 @media (prefers-reduced-motion:reduce){#view.vin>*,#view.vin .tiles>*,#view.vin .bar i,#view.vin .gem,.gem.ok .go,.chk.pop .ci,.chk.pop.on .ci::before,.btn.pop,.pgrid button.pop,.tabs button.on svg{animation:none!important}}
 @media (max-width:380px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.kpis{justify-content:center}.exr{grid-template-columns:1fr 56px auto auto auto}.exr .u{display:none}.hb{grid-template-columns:6.5em 1fr 4.4em}}
 </style>
@@ -961,7 +975,7 @@ let ntT=null;function ntSync(){const n=st.notif;if(!n||!n.on||!pushOK())return;c
 const NTPRIV='Pour savoir s’il faut t’envoyer le rappel du soir, Primus envoie ton prénom, tes heures de rappel, ta note du jour et ta série. Rien d’autre. Tu peux couper quand tu veux dans Réglages.';
 
 /* nouveautés (cloche) : la plus récente en premier. Ajouter une entrée à chaque mise en ligne. */
-const UPD=[{id:'2026-12-05a',t:'Photo du plat : plus précise 📷',l:['Après la photo, tu peux écrire une précision (ex. « soupe maison potiron et crème », « 2 cookies : un chocolat, un pécan »). L’IA en tient compte.','Chaque aliment est listé à part : ajuste sa quantité avec − et +, ou retire-le avec ✕.']},{id:'2026-12-04a',t:'Primus plus simple ✨',l:['Beaucoup moins de texte : chaque carte dit en quelques mots ce qu’il te reste à faire.','En haut de chaque pilier, ta note tient en une ligne. Touche le ? pour voir le calcul.']},{id:'2026-12-03e',t:'Une nouvelle ouverture ✨',l:['Quand tu ouvres Primus, le logo se construit avant d’arriver sur l’appli. Touche l’écran pour passer directement.']},{id:'2026-12-03d',t:'Cuisine : manger selon ton cycle 🌙',l:['Si tu as des règles, active « Manger selon mon cycle » dans la Cuisine : des conseils pour les jours de règles (fer, crampes) et de SPM (envies de sucre, calcium), avec des recettes riches en fer.','Facultatif, sans effet sur ta note, et rien n’est envoyé. C’est le même réglage que dans le Sport.']},{id:'2026-12-03c',t:'Argent plus clair, Culture G plus variée',l:['Argent : en haut, juste ce qu’il te reste, le pourcentage dépensé et « Dans les temps ». Le reste est rangé dans « Voir le détail ».','Argent : le budget que tu donnes à une catégorie reste exactement celui que tu as tapé (40 € reste 40 €).','Culture G : 105 nouvelles questions (598 en tout), et Primus évite de te poser deux questions qui se ressemblent à moins de 3 semaines d’écart.']},{id:'2026-12-03b',t:'Primus s’anime ✨',l:['Des confettis quand ta journée est validée, et encore plus à 100/100.','Ta note monte en comptant, les écrans et les cartes arrivent en douceur, les cases rebondissent quand tu les coches.','Si ton téléphone est réglé sur « Réduire les animations », Primus reste calme.']},
+const UPD=[{id:'2026-12-05b',t:'Nouveau : tes amis sur Primus 👥',l:['Un nouvel onglet Amis : crée ton profil avec un pseudo (pas d’e-mail), ajoute tes amis et vois leur note du jour.','Série à deux : validez chacun votre journée pour la faire grandir. Un ami n’a pas validé ? Touche « Rappelle-lui ».','Défi d’équipe : créez un groupe et battez le boss de la semaine avec vos journées validées.','Facultatif. Tes montants d’argent et ton cycle ne sont jamais partagés.']},{id:'2026-12-05a',t:'Photo du plat : plus précise 📷',l:['Après la photo, tu peux écrire une précision (ex. « soupe maison potiron et crème », « 2 cookies : un chocolat, un pécan »). L’IA en tient compte.','Chaque aliment est listé à part : ajuste sa quantité avec − et +, ou retire-le avec ✕.']},{id:'2026-12-04a',t:'Primus plus simple ✨',l:['Beaucoup moins de texte : chaque carte dit en quelques mots ce qu’il te reste à faire.','En haut de chaque pilier, ta note tient en une ligne. Touche le ? pour voir le calcul.']},{id:'2026-12-03e',t:'Une nouvelle ouverture ✨',l:['Quand tu ouvres Primus, le logo se construit avant d’arriver sur l’appli. Touche l’écran pour passer directement.']},{id:'2026-12-03d',t:'Cuisine : manger selon ton cycle 🌙',l:['Si tu as des règles, active « Manger selon mon cycle » dans la Cuisine : des conseils pour les jours de règles (fer, crampes) et de SPM (envies de sucre, calcium), avec des recettes riches en fer.','Facultatif, sans effet sur ta note, et rien n’est envoyé. C’est le même réglage que dans le Sport.']},{id:'2026-12-03c',t:'Argent plus clair, Culture G plus variée',l:['Argent : en haut, juste ce qu’il te reste, le pourcentage dépensé et « Dans les temps ». Le reste est rangé dans « Voir le détail ».','Argent : le budget que tu donnes à une catégorie reste exactement celui que tu as tapé (40 € reste 40 €).','Culture G : 105 nouvelles questions (598 en tout), et Primus évite de te poser deux questions qui se ressemblent à moins de 3 semaines d’écart.']},{id:'2026-12-03b',t:'Primus s’anime ✨',l:['Des confettis quand ta journée est validée, et encore plus à 100/100.','Ta note monte en comptant, les écrans et les cartes arrivent en douceur, les cases rebondissent quand tu les coches.','Si ton téléphone est réglé sur « Réduire les animations », Primus reste calme.']},
 {id:'2026-12-03a',t:'Nouveau : ton plat en photo 📷',l:['Dans Cuisine, « Mes calories » : prends ton assiette en photo, et Primus estime les calories, les protéines, les glucides et les lipides.','Tu choisis ta portion, puis tu l’ajoutes à ton compteur du jour. 2 photos par jour.','C’est une estimation de l’IA : elle peut se tromper de 20 à 30 %. La photo n’est pas gardée.']},
 {id:'2026-12-02a',t:'Cuisine : calories et plat maison',l:['Nouveau dans Cuisine : « Mes calories ». Entre ton âge, ta taille, ton poids, ton activité et ton objectif : Primus calcule combien manger par jour, avec tes protéines. Un petit compteur du jour est là si tu veux.','Le bouton « J’ai mangé un plat fait maison aujourd’hui » est maintenant dans l’onglet Cuisine : n’importe quel plat que tu cuisines compte, pas seulement les recettes Primus.','Corrigé : le fond « Particules » s’anime à nouveau, et l’appli ne zoome plus quand tu touches vite l’écran.']},
 {id:'2026-12-01g',t:'Nouveau : les rappels 🔔',l:['Un rappel le matin pour lancer ta journée, et un le soir seulement si ta journée n’est pas encore validée.','Tu choisis tes heures dans Réglages, et tu peux les couper quand tu veux.']},
@@ -1435,6 +1449,7 @@ culture:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width
 lecture:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5V19.5"/></svg>',
 spiritualite:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20c-4 0-8-2-9-6 3-1 6 0 9 3 3-3 6-4 9-3-1 4-5 6-9 6zM12 17c-2-2-3-5-2-9 1 1 2 1 2 1s1 0 2-1c1 4 0 7-2 9z"/></svg>',
 perso:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
+amis:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M16 4.8a3.2 3.2 0 0 1 0 6.4M18 14.4c1.7.7 2.8 2.3 3 4.6"/></svg>',
 stats:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-9"/></svg>',
 x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 };
@@ -1500,6 +1515,7 @@ const noteBox=pid=>{if(!st.pillars.includes(pid))return '';const v=pScore(pid,dk
 const V={};
 V.today=()=>{const d=dk(),s=score(d),k=streak();
 let h=`<section class="card hero">${ring(s)}<div><h2 class="hh">${st.av?`<button class="avb" data-act="avWhy" aria-label="Mon avatar : pourquoi il est comme ça">${avSVG(st.av.f,st.av.c,avMood(),36)}</button>`:''}<span>${greet()} ${esc(st.user.f)}</span></h2><p class="mute">${msg(s)}</p><div class="kpis"><div><b>${k}</b><span>jour${k>1?'s':''} validé${k>1?'s':''} d’affilée</span></div></div></div></section>`;
+h+=socHome();
 if(pushOK()&&!NT().on&&!NT().ask)h+=`<section class="card" style="border-color:var(--acc)"><h3>🔔 Active tes rappels</h3><p class="sm" style="margin:4px 0 8px">Le matin, et le soir seulement si ta journée n’est pas validée.</p><div class="acts"><button class="btn" data-act="ntYes">Oui, active</button><button class="btn ghost" data-act="ntLater">Plus tard</button></div><details style="border:0;padding:0;margin-top:4px"><summary class="sm">Ce qui est envoyé</summary><p class="mute sm">${NTPRIV}</p></details></section>`;
 if((st.av||st.avL)&&!st.avPoll)h+=`<section class="card"><h3>🗳️ Ton avis sur les avatars</h3><p class="mute sm">Petite question rapide pour améliorer Primus : tu trouves les avatars…</p><div class="chips wrap" style="margin-top:8px">${AVPOLL.map((t,i)=>`<button class="chip ${avVote===i?'on':''}" data-act="avVote" data-v="${i}">${t}</button>`).join('')}</div><textarea id="avpc" maxlength="500" placeholder="Un mot de plus ? (facultatif)" style="margin-top:8px;min-height:60px"></textarea><button class="btn wide sm" data-act="avPollGo" style="margin-top:8px" ${avVote===null?'disabled':''}>Envoyer mon avis</button><button class="btn ghost wide sm" data-act="avPollNo" style="margin-top:6px">Non merci</button><p class="mute sm" style="margin-top:6px">Ta réponse est envoyée à Darius avec ton prénom, seulement si tu appuies sur Envoyer.</p></section>`;
 if(st.pillars.includes('argent')&&st.money.monthly&&!SAV().goal&&!SAV().dep.length&&st.savTip!=='x'&&(!st.savTip||st.savTip===d)){if(!st.savTip){st.savTip=d;save()}h+=`<section class="card" style="border-color:var(--acc)"><h3>💰 N’oublie pas ton épargne</h3><p class="mute sm" style="margin:4px 0 10px">Fixe un objectif dans l’onglet Argent.</p><div class="acts"><button class="btn sm" data-act="savTipGo">Voir l’épargne</button><button class="btn sm ghost" data-act="savTipNo">OK, compris</button></div></section>`}
@@ -2128,7 +2144,7 @@ h+=`<section class="card"><h3>Sauvegarde</h3><p class="mute sm">Tes données res
 h+=`<section class="card"><button class="btn danger wide" data-act="wipe">${arm==='wipe'?'Sûr ? Tout sera effacé':'Tout effacer et recommencer'}</button><p class="mute sm" style="text-align:center">Primus, version test. Pour l’avoir comme une appli : dans Safari, bouton Partager puis « Sur l’écran d’accueil ».</p></section>`;
 return h};
 
-function navTabs(){return [['today','Accueil'],...st.pillars.map(p=>[p,pName(p)]),['stats','Rapports']]}
+function navTabs(){return [['today','Accueil'],...st.pillars.map(p=>[p,pName(p)]),...(inFrame?[]:[['amis','Amis']]),['stats','Rapports']]}
 /* blocs repliables : chacun reste ouvert ou fermé comme tu l'as laissé (réglage d'affichage seulement, à part des données) */
 const UIK='primus-ui';let uiOpen={};try{uiOpen=JSON.parse(localStorage.getItem(UIK)||'{}')||{}}catch(e){uiOpen={}}
 const dKey=el=>el.dataset.keep||(tab+'|'+((el.querySelector('summary')||{}).textContent||'').replace(/[0-9·,.€%]+/g,'').trim());
@@ -2154,7 +2170,7 @@ else if(fxS!==null&&s>=100&&fxS<100&&seen!==dk()+'p'){try{localStorage.setItem('
 fxIn=false}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(b)fxHit={a:b.dataset.act,k:b.dataset.k||b.dataset.p||b.dataset.i||b.dataset.n||'',t:performance.now()}},true);
 function render(){ro.disconnect();freezePast();setTimeout(ntSync,0);{const b=$('#bdot');if(b)b.hidden=!st.onb||st.updSeen===UPD[0].id}{const g=checkUnlock();if(g)setTimeout(()=>toast('🔓 21 jours validés d’affilée : tu peux ajouter un pilier !'),300)}$('#dt').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
-if(tab!=='today'&&tab!=='stats'&&tab!=='settings'&&!st.pillars.includes(tab))tab='today';
+if(tab!=='today'&&tab!=='stats'&&tab!=='settings'&&tab!=='amis'&&!st.pillars.includes(tab))tab='today';
 {const cb=$('#calb');if(cb)calTop=cb.scrollTop}$('#view').innerHTML=(PIL.some(x=>x.id===tab)?noteBox(tab):'')+V[tab]();keepOpen($('#view'));{const cb=$('#calb');if(cb){if(calTop===null){const ms=st.rev.slots.filter(x=>x.d>=revWeek&&x.d<addDays(revWeek,7)).map(x=>tm(x.t)).filter(v=>v!==null);calTop=Math.max(0,((ms.length?Math.min(...ms):480)-CAL0*60-30)/60*CALH)}cb.scrollTop=calTop}else calTop=null}
 {const nt=navTabs(),tb=$('#tabs');$('nav.tabs').classList.toggle('many',nt.length>5);tb.innerHTML=nt.map(t=>`<button class="${tab===t[0]?'on':''}" data-act="tab" data-t="${t[0]}">${ICO[t[0]]}<span>${esc(t[1])}</span></button>`).join('');const on=tb.querySelector('.on');if(on&&tb.scrollWidth>tb.clientWidth)tb.scrollLeft=on.offsetLeft-(tb.clientWidth-on.offsetWidth)/2}
 ['ch14','chS','chP','chM'].forEach(id=>{const c=document.getElementById(id);if(c)ro.observe(c)});drawCharts();fxAfter();if(typeof consShow==='function')consShow()}
@@ -2666,6 +2682,121 @@ function consShow(){if(inFrame||!st.onb||st.cons||$('#cons'))return;const o=docu
 function blkShow(){let o=$('#blk');if(!st.blk){if(o)o.remove();return}if(o)return;o=document.createElement('div');o.id='blk';
  o.style.cssText='position:fixed;inset:0;z-index:70;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px';
  o.innerHTML=`<div><div style="font-size:64px">🎮</div><h1 style="margin:14px 0 10px;font-size:40px">Game Over :)</h1><p class="mute">Ton accès à Primus est suspendu.<br>Tes données restent sur ton téléphone.</p></div>`;document.body.appendChild(o)}
+/* ---------- réseau social : onglet Amis (facultatif) ----------
+   Pas d'e-mail ni de mot de passe : « Créer mon profil » fabrique une clé secrète (st.soc.key), gardée dans le téléphone
+   et dans la sauvegarde Primus. Supabase ne garde que son empreinte (voir supabase/amis.sql).
+   Envoyé seulement si on a créé un profil : pseudo, prénom, avatar, série, note du jour et note de chaque pilier (14 derniers jours).
+   Jamais les montants d'argent ni le cycle ; la spiritualité seulement si on l'active. Ce bloc ajoute st.soc et st.socL, sans toucher au reste. */
+let socD=null,socErr='',socBusy=false,socAt=0,socDel=0,socLv=0,socAge=false,socPend='';
+const socV={socH:'',socAdd:'',socGN:'',socGC:''};
+const SOC_E=['🔥','👏','💪','❤️'];
+const SOC_PRIV='Tes amis et les membres de tes groupes voient ton prénom, ton pseudo, ton avatar, ta série, ta note du jour et la note de chaque pilier. Jamais tes montants d’argent, ton cycle, tes notes perso ni tes livres. La spiritualité reste cachée, sauf si tu l’actives. Pas d’e-mail ni de mot de passe : ton profil est lié à ce téléphone et à ta sauvegarde Primus. Tu peux le supprimer quand tu veux.';
+Object.assign(FN,{socJoin:'Amis : profil créé',socAdd:'Amis : ajout',socReact:'Amis : réaction',socNudge:'Amis : rappelle-lui',socGNew:'Défi d’équipe créé',socGJoin:'Défi d’équipe rejoint'});
+const socOn=()=>!!(st.soc&&st.soc.key&&!st.soc.gone);
+const socMeOk=()=>{try{return score(dk())>=60}catch(e){return false}};
+function socKey(){const a=new Uint8Array(24);crypto.getRandomValues(a);return Array.from(a,x=>x.toString(16).padStart(2,'0')).join('')}
+async function socRpc(fn,body){const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+ if(!r.ok){const m=(j&&j.message)||'';if(m.includes('soc:nokey')&&st.soc&&st.soc.key===body.k){st.soc.gone=1;save()}throw new Error(m||('http '+r.status))}return j}
+function socDays(){const t=dk(),out=[],spi=!!(st.soc&&st.soc.spi);
+ for(let i=0;i<14;i++){const d=addDays(t,-i);if(!st.start||d<st.start)break;const sn=d<t&&st.snap&&st.snap[d];let n=0;try{n=Math.round(score(d))}catch(e){}
+  const p={};for(const q of st.pillars){if(q==='spiritualite'&&!spi)continue;let v=null;try{v=sn&&sn.p&&q in sn.p?sn.p[q]:pScore(q,d)}catch(e){}if(v!==null&&v!==undefined&&!isNaN(v))p[q]=Math.round(v)}
+  out.push({d,n,p})}return out}
+async function socSync(force){if(!socOn()||socBusy||inFrame||navigator.onLine===false)return;if(!force&&Date.now()-socAt<20000)return;
+ socBusy=true;socAt=Date.now();let k=0;try{k=streak()}catch(e){}
+ const body={k:st.soc.key,p:{name:st.user.f||'',av:st.av||null,share:st.soc.share!==0,spi:!!st.soc.spi,streak:k,ep:(st.notif&&st.notif.on&&st.notif.ep)||'',days:socDays()}};
+ try{socD=await socRpc('soc_sync',body);socErr=''}catch(e){socErr=String(e&&e.message||e)}
+ socBusy=false;socRender()}
+function socRender(){if(sv||(tab!=='amis'&&tab!=='today'))return;const a=document.activeElement;if(a&&/^soc/.test(a.id||''))return;render()}
+function socAv(o,sz){const a=o&&o.av;if(a&&a.f&&AVS[a.f])return avSVG(a.f,+a.c||0,o.n>=80?'feu':'ok',sz);
+ return `<span class="sav" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.45)}px">${esc(((o&&(o.name||o.h))||'?').slice(0,1).toUpperCase())}</span>`}
+const socNm=o=>esc(o.name||('@'+o.h));
+const socPN=p=>p==='perso'?'Son pilier perso':(pDef(p)?pDef(p).n:p);
+async function socShare(text,ok){try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(text);toast(ok||'Copié : colle-le dans WhatsApp')}catch(e){toast(text)}}
+/* carte sur l'accueil */
+function socHome(){if(inFrame||!st.onb)return '';
+ if(!st.soc&&!st.socL)return `<section class="card" style="border-color:var(--acc)"><h3>👥 Nouveau : tes amis sur Primus</h3><p class="sm" style="margin:4px 0 8px">Vois la note de tes amis, gardez une série à deux et battez un boss ensemble.</p><div class="acts"><button class="btn" data-act="tab" data-t="amis">Découvrir</button><button class="btn ghost" data-act="socLater">Plus tard</button></div></section>`;
+ if(!socOn()||!socD)return '';const F=socD.friends||[],ok=F.filter(f=>f.ok).length,g=socD.got||[],nu=socD.nudges||[],ai=socD.asks_in||[];
+ if(!F.length&&!ai.length&&!g.length)return '';
+ const l=[];if(nu.length)l.push(`👋 ${socNm(nu[0])} pense à toi`);if(ai.length)l.push(`${ai.length} demande${ai.length>1?'s':''} d’ami`);if(g.length)l.push(`${g.slice(0,3).map(x=>x.e).join(' ')} de ${socNm(g[0])}${g.length>1?' et d’autres':''}`);
+ return `<button class="card socm" data-act="tab" data-t="amis"><b>👥 ${!F.length?'Tes amis':ok?`${ok} ami${ok>1?'s':''} sur ${F.length} ${ok>1?'ont':'a'} validé aujourd’hui`:F.length===1?`${socNm(F[0])} n’a pas encore validé`:'Tes amis n’ont pas encore validé'}</b>${l.length?`<span class="sm mute">${l.join(' · ')}</span>`:''}</button>`}
+/* l'onglet Amis */
+V.amis=()=>{setTimeout(()=>socSync(),0);
+ if(inFrame)return `<section class="card"><p>Ouvre Primus depuis son icône pour voir tes amis.</p></section>`;
+ if(st.soc&&st.soc.gone)return `<h2 class="ptitle">Amis</h2><section class="card"><h3>Ton profil n’existe plus</h3><p class="mute sm">Il a été supprimé du serveur. Tes données Primus, elles, sont intactes.</p><button class="btn wide" data-act="socReset" style="margin-top:10px">Créer un nouveau profil</button></section>`;
+ if(!socOn()){const sug=socV.socH||(st.user.f||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9_.]/g,'').slice(0,20);
+  return `<h2 class="ptitle">Amis</h2><section class="card"><h3>👥 Tes amis sur Primus</h3><p class="sm" style="margin:4px 0 10px">Ajoute tes amis et encouragez-vous. C’est facultatif.</p>
+<div class="socl"><div><span>🤝</span><p><b>Série à deux</b><br><span class="mute sm">Validez chacun votre journée, jour après jour.</span></p></div><div><span>👾</span><p><b>Défi d’équipe</b><br><span class="mute sm">Battez le boss de la semaine avec vos journées validées.</span></p></div><div><span>🔥</span><p><b>Réactions</b><br><span class="mute sm">Un emoji pour encourager. Pas de messages.</span></p></div></div></section>
+<section class="card"><h3>Crée ton profil</h3><label class="lab">Ton pseudo<input id="socH" maxlength="20" placeholder="ex. romane" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(sug)}"></label><p class="mute sm" style="margin-top:-4px">Lettres, chiffres, point ou _. Tes amis te trouvent avec.</p>
+<button class="chip ${socAge?'on':''}" data-act="socAge" style="margin:12px 0 4px">${socAge?'✓ ':''}J’ai 15 ans ou plus</button>
+<button class="btn wide" data-act="socJoin" style="margin-top:10px">Créer mon profil</button><details style="border:0;padding:0;margin-top:8px"><summary class="sm">Ce que tes amis voient</summary><p class="mute sm">${SOC_PRIV}</p></details></section>`}
+ const me=st.soc,D=socD;let h=`<h2 class="ptitle">Amis</h2><section class="card"><div class="sfh">${st.av?avSVG(st.av.f,st.av.c,'ok',44):socAv({name:st.user.f},44)}<div><b>${esc(st.user.f||'Moi')}</b><span class="mute sm">@${esc(me.h)}</span></div><button class="btn ghost sm" data-act="socShare">Partager</button></div>
+<div class="row" style="gap:8px;margin-top:12px"><input id="socAdd" placeholder="Pseudo d’un ami" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="21" value="${esc(socV.socAdd)}" style="flex:1"><button class="btn sm" data-act="socAdd">Ajouter</button></div></section>`;
+ if(!D)return h+`<section class="card"><p class="mute">${socErr?'Impossible de joindre le serveur pour l’instant.':'Chargement…'}</p>${socErr?'<button class="btn ghost sm" data-act="socRetry" style="margin-top:8px">Réessayer</button>':''}</section>`;
+ for(const n of D.nudges||[])h+=`<section class="card socn">👋 <b>${socNm(n)}</b> pense à toi${socMeOk()?' : ta journée est validée ✓':' : valide ta journée !'}</section>`;
+ if((D.got||[]).length){const by={};for(const g of D.got){(by[g.h]||(by[g.h]={o:g,e:[]})).e.push(g.e)}h+=`<section class="card socn">${Object.values(by).map(x=>`<div><b>${socNm(x.o)}</b> t’encourage ${x.e.join(' ')}</div>`).join('')}</section>`}
+ for(const a of D.asks_in||[])h+=`<section class="card"><div class="sfh">${socAv(a,40)}<div><b>${socNm(a)}</b><span class="mute sm">@${esc(a.h)} veut être ton ami</span></div></div><div class="acts" style="margin-top:10px"><button class="btn sm" data-act="socYes" data-id="${a.id}">Accepter</button><button class="btn ghost sm" data-act="socNo" data-id="${a.id}">Refuser</button></div></section>`;
+ const F=D.friends||[],mok=socMeOk();
+ h+=`<h3 class="sech">Mes amis</h3>`;
+ if(!F.length)h+=`<section class="card"><p class="mute sm">Pas encore d’amis. Partage ton pseudo <b>@${esc(me.h)}</b>, ou ajoute le leur ci-dessus.</p></section>`;
+ for(const f of F){const pil=Object.entries(f.pil||{});
+  const stt=f.ok&&mok?'Validé tous les deux aujourd’hui ✓':f.ok?'À toi de valider !':mok?'À son tour de valider':'Validez tous les deux pour la garder';
+  h+=`<section class="card socf"><div class="sfh">${socAv(f,44)}<div><b>${socNm(f)}</b><span class="mute sm">@${esc(f.h)}${f.streak?` · 🔥 ${f.streak} j`:''}</span></div><span class="sscore ${f.ok?'ok':''}">${f.n!==null&&f.n!==undefined?f.n:(f.ok?'✓':'—')}</span></div>
+${pil.length?`<div class="spil">${pil.map(([p,v])=>`<span class="${v>=60?'on':''}" title="${esc(socPN(p))} : ${v}">${ICO[p]||''}<i>${v>=60?'✓':v}</i></span>`).join('')}</div>`:''}
+<div class="duo"><span>🤝</span><div><b>Série à deux : ${f.duo} jour${f.duo>1?'s':''}</b><span class="mute sm">${stt}</span></div></div>
+<div class="sre">${SOC_E.map(e=>`<button class="${(f.mine||[]).includes(e)?'on':''}" data-act="socReact" data-id="${f.id}" data-e="${e}" aria-label="Réagir ${e}">${e}</button>`).join('')}${f.ok?'':`<button class="nud" data-act="socNudge" data-id="${f.id}" ${f.nudged?'disabled':''}>${f.nudged?'Rappel envoyé ✓':'👋 Rappelle-lui'}</button>`}</div>
+<details class="smore"><summary class="sm mute">Plus</summary><div class="acts" style="margin-top:8px"><button class="btn ghost sm" data-act="socRm" data-id="${f.id}">Retirer</button><button class="btn danger sm" data-act="socBlock" data-id="${f.id}">Bloquer</button></div></details></section>`}
+ if((D.asks_out||[]).length)h+=`<section class="card"><p class="sm mute">En attente de réponse</p>${D.asks_out.map(a=>`<div class="row" style="margin-top:6px"><span>@${esc(a.h)}</span><button class="btn ghost sm" data-act="socRm" data-id="${a.id}">Annuler</button></div>`).join('')}</section>`;
+ h+=`<h3 class="sech">Défis d’équipe</h3>`;
+ for(const g of D.groups||[]){const B=g.boss,left=Math.max(0,B.hp-B.dmg),L=g.last;
+  h+=`<section class="card"><div class="row"><h3 style="margin:0">${esc(g.name)}</h3><span class="mute sm">${(g.members||[]).length} membre${(g.members||[]).length>1?'s':''}</span></div>
+<div class="boss ${left?'':'won'}"><span class="be">${B.e}</span><div style="flex:1"><b>${esc(B.name)}</b><small class="mute">Boss de la semaine · ${left?`${left} PV sur ${B.hp}`:'battu !'}</small><div class="bar"><i style="width:${Math.round(left/B.hp*100)}%"></i></div></div></div>
+<p class="sm" style="margin:6px 0 10px">${left?`Chaque journée validée d’un membre lui retire 1 PV. Battez-le avant dimanche minuit !`:'🏆 Bravo l’équipe, le boss est battu ! Un nouveau arrive lundi.'}</p>
+<ol class="sgr">${(g.members||[]).map((m,i)=>`<li class="${m.me?'me':''}"><em>${i+1}</em>${socAv(m,30)}<span>${socNm(m)}${m.ok?' ✓':''}</span><b>${m.week} j</b></li>`).join('')}</ol>
+${L&&L.dmg>0?`<p class="mute sm" style="margin-top:8px">Semaine dernière : ${esc(L.name)} ${L.dmg>=L.hp?'battu ✓':`s’est échappé (${L.dmg}/${L.hp})`}</p>`:''}
+<div class="row" style="margin-top:10px;gap:8px"><span class="sm">Code : <b class="scode">${esc(g.code)}</b></span><span style="display:flex;gap:6px"><button class="btn ghost sm" data-act="socGShare" data-c="${esc(g.code)}" data-n="${esc(g.name)}">Inviter</button><button class="btn ghost sm" data-act="socGLeave" data-id="${g.id}">Quitter</button></span></div></section>`}
+ h+=`<section class="card"><p class="sm" style="margin:0 0 8px">${(D.groups||[]).length?'Un autre groupe ?':'Crée un groupe avec tes amis (coloc, équipe, potes de fac) et battez le boss de la semaine ensemble.'}</p><div class="row" style="gap:8px"><input id="socGN" placeholder="Nom du groupe" maxlength="30" value="${esc(socV.socGN)}" style="flex:1"><button class="btn sm" data-act="socGNew">Créer</button></div><div class="row" style="gap:8px;margin-top:8px"><input id="socGC" placeholder="Code reçu" maxlength="6" autocapitalize="characters" autocorrect="off" value="${esc(socV.socGC)}" style="flex:1"><button class="btn ghost sm" data-act="socGJoin">Rejoindre</button></div></section>`;
+ const sh=me.share!==0,sp=!!me.spi;
+ h+=`<details class="card" data-keep="socset"><summary><b>Mon profil et ma vie privée</b></summary><p class="sm" style="margin:10px 0 6px">Montrer ma note et mes piliers</p><div class="chips"><button class="chip ${sh?'on':''}" data-act="socSet" data-k="share" data-v="1">Oui</button><button class="chip ${sh?'':'on'}" data-act="socSet" data-k="share" data-v="0">Non, juste validé ou pas</button></div>
+${st.pillars.includes('spiritualite')?`<p class="sm" style="margin:10px 0 6px">Montrer ma spiritualité</p><div class="chips"><button class="chip ${sp?'on':''}" data-act="socSet" data-k="spi" data-v="1">Oui</button><button class="chip ${sp?'':'on'}" data-act="socSet" data-k="spi" data-v="0">Non</button></div>`:''}
+<p class="mute sm" style="margin-top:10px">${SOC_PRIV}</p><button class="btn danger wide sm" data-act="socDel" style="margin-top:12px">Supprimer mon profil</button><p class="mute sm" style="margin-top:6px">Efface ton profil, tes amis et tes groupes du serveur. Tes données Primus restent dans ton téléphone.</p></details>`;
+ return h};
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id in socV)socV[t.id]=t.value});
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act;if(!/^soc/.test(a))return;const D=b.dataset;
+ const net=()=>{if(navigator.onLine===false){toast('Pas de réseau : réessaie plus tard');return false}return true};
+ const K=()=>st.soc&&st.soc.key;
+ const run=async(fn,body,done)=>{if(!net())return;b.disabled=true;try{const r=await socRpc(fn,body);await done(r)}catch(err){toast(st.soc&&st.soc.gone?'Ton profil n’existe plus':'Ça n’a pas marché. Réessaie dans un moment.');render()}finally{b.disabled=false}socAt=0;socSync(true)};
+ switch(a){
+ case 'socLater':st.socL=dk();save();render();break;
+ case 'socAge':socAge=!socAge;render();break;
+ case 'socReset':delete st.soc;socD=null;save();render();break;
+ case 'socRetry':socSync(true);break;
+ case 'socJoin':{const h=(socV.socH||(($('#socH')||{}).value)||'').trim().toLowerCase().replace(/^@/,'');
+  if(!/^[a-z0-9_.]{3,20}$/.test(h)){toast('Pseudo : 3 à 20 lettres ou chiffres, sans espace ni accent');break}
+  if(!socAge){toast('Le réseau social est réservé aux 15 ans et plus');break}
+  const key=socPend||(socPend=socKey());
+  await run('soc_join',{p:{key,h,name:st.user.f||'',av:st.av||null}},r=>{if(r==='ok'){st.soc={key,h,share:1,spi:0,at:dk()};socPend='';socV.socH='';save();render();toast('Bienvenue @'+h+' !')}else toast(r==='pris'?'Ce pseudo est déjà pris':r==='plein'?'Plus de place pour le moment':'Pseudo non valable')});break}
+ case 'socShare':socShare(`Ajoute-moi sur Primus 👥 Mon pseudo : @${st.soc.h} (onglet Amis)`);break;
+ case 'socAdd':{const h=(socV.socAdd||'').trim().toLowerCase().replace(/^@/,'');if(!h){toast('Écris le pseudo de ton ami');break}
+  await run('soc_ask',{k:K(),h},r=>{const m={ok:'Demande envoyée à @'+h+' ✓',amis:'Vous êtes amis ✓',introuvable:'Personne avec ce pseudo',toi:'C’est ton pseudo 🙂',trop:'Trop de demandes aujourd’hui'};toast(m[r]||'Ça n’a pas marché');if(r==='ok'||r==='amis'){socV.socAdd=''}});break}
+ case 'socYes':case 'socNo':await run('soc_answer',{k:K(),o:D.id,yes:a==='socYes'},()=>{if(a==='socYes')toast('Vous êtes amis ✓')});break;
+ case 'socRm':await run('soc_unfriend',{k:K(),o:D.id,block:false},()=>{});break;
+ case 'socBlock':await run('soc_unfriend',{k:K(),o:D.id,block:true},()=>toast('Bloqué : il ne peut plus te demander en ami'));break;
+ case 'socReact':{const f=socD&&(socD.friends||[]).find(x=>x.id===D.id);await run('soc_react',{k:K(),o:D.id,e:D.e},r=>{if(f){f.mine=(f.mine||[]).filter(x=>x!==D.e);if(r)f.mine.push(D.e)}render()});break}
+ case 'socNudge':{const f=socD&&(socD.friends||[]).find(x=>x.id===D.id);await run('soc_nudge',{k:K(),o:D.id},r=>{if(r==='ok'){if(f)f.nudged=true;toast('Rappel envoyé 👋');render()}else toast(r==='fait'?'Sa journée est déjà validée ✓':r==='deja'?'Déjà envoyé aujourd’hui':'Ça n’a pas marché')});break}
+ case 'socGNew':{const n=(socV.socGN||'').trim();if(n.length<2){toast('Donne un nom au groupe');break}
+  await run('soc_group_new',{k:K(),nm:n},r=>{if(/^[A-Z0-9]{6}$/.test(r||'')){socV.socGN='';toast('Groupe créé ✓ Invite tes amis avec le code '+r)}else toast(r==='trop'?'5 groupes au maximum':'Ça n’a pas marché')});break}
+ case 'socGJoin':{const c=(socV.socGC||'').trim().toUpperCase();if(c.length!==6){toast('Le code fait 6 caractères');break}
+  await run('soc_group_join',{k:K(),c},r=>{const m={ok:'Bienvenue dans le groupe ✓',introuvable:'Aucun groupe avec ce code',trop:'5 groupes au maximum',plein:'Ce groupe est complet (10 membres)'};toast(m[r]||'Ça n’a pas marché');if(r==='ok')socV.socGC=''});break}
+ case 'socGShare':socShare(`Rejoins mon groupe « ${D.n} » sur Primus pour battre le boss de la semaine 👾 Onglet Amis > code ${D.c}`);break;
+ case 'socGLeave':if(Date.now()-socLv>4000){socLv=Date.now();b.textContent='Sûr ? Touche encore';break}socLv=0;await run('soc_group_leave',{k:K(),g:D.id},()=>toast('Tu as quitté le groupe'));break;
+ case 'socSet':if(!st.soc)break;st.soc[D.k]=+D.v;save();render();socAt=0;socSync(true);break;
+ case 'socDel':if(Date.now()-socDel>4000){socDel=Date.now();b.textContent='Sûr ? Touche encore pour supprimer';break}socDel=0;
+  if(!net())break;b.disabled=true;try{await socRpc('soc_delete',{k:K()});delete st.soc;socD=null;save();render();toast('Profil supprimé du serveur')}catch(err){if(st.soc&&st.soc.gone){delete st.soc;socD=null;save();render();toast('Profil supprimé')}else{b.disabled=false;toast('Ça n’a pas marché. Réessaie dans un moment.')}}break;
+ }});
+setInterval(()=>{if(document.hidden||!socOn())return;if(tab==='amis')socSync();else if(Date.now()-socAt>180000)socSync(true)},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&socOn())socSync()});
 setInterval(useTick,5000);
 setInterval(()=>{if(!document.hidden)usePing()},30000);
 document.addEventListener('visibilitychange',()=>{useTick();if(document.hidden){save();usePing(1)}else usePing()});

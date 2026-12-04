@@ -2121,7 +2121,7 @@ h+=`<section class="card"><h3>Mon pilier perso</h3><p class="mute sm">${st.custo
 h+=`<section class="card"><h3>Couleurs</h3><div class="seg" style="margin-top:10px"><button class="${st.theme.l?'':'on'}" data-act="lmode" data-v="0">🌙 Sombre</button><button class="${st.theme.l?'on':''}" data-act="lmode" data-v="1">☀️ Clair</button></div><div class="sw">${[...Object.entries(PAL),['perso',mkPal(myC())]].map(([k,p0])=>{const p=st.theme.l?{...p0,...p0.L}:p0;return `<button class="${st.theme.p===k?'on':''}" data-act="pal" data-v="${k}" style="background:${p.card};color:${p.ink};${st.theme.l?'box-shadow:0 0 0 1px rgba(0,0,0,.08)':''}"><i><u style="background:${p.bg}"></u><u style="background:${p.acc2}"></u><u style="background:${p.acc}"></u></i>${p.n}</button>`}).join('')}</div><p class="mute sm">Chaque couleur existe en sombre et en clair. « Ma couleur » : tu choisis ta teinte exacte.</p>${st.theme.p==='perso'?cPick():''}<h3 style="margin-top:16px">Dégradé</h3><p class="mute sm">Pour tes boutons et le fond, en plus de ta couleur.</p><div class="gsw"><button class="${GRADS[st.theme.g]?'':'on'}" data-act="grad" data-v=""><i></i>Aucun</button>${Object.entries(GRADS).map(([k,g])=>`<button class="${st.theme.g===k?'on':''}" data-act="grad" data-v="${k}"><i style="background:linear-gradient(135deg,${g[1]},${g[2]})"></i>${g[0]}</button>`).join('')}</div><h3 style="margin-top:16px">Fond animé</h3><div class="chips wrap" style="margin-top:8px">${Object.entries(BGS).map(([k,v])=>`<button class="chip ${st.theme.b===k?'on':''}" data-act="bgv" data-v="${k}">${v}</button>`).join('')}</div></section>`;
 if(st.pillars.includes('sport')||st.pillars.includes('cuisine'))h+=`<section class="card"><h3>Conseils selon mon cycle</h3><p class="mute sm">Dans le Sport et la Cuisine, des conseils les jours de règles ou de SPM (séances, aliments, recettes riches en fer). Sans effet sur ta note.</p><div class="seg" style="margin-top:10px"><button class="${st.cyc==='on'?'on':''}" data-act="cyc" data-v="on">Activés</button><button class="${st.cyc==='on'?'':'on'}" data-act="cyc" data-v="off">Désactivés</button></div></section>`;
 h+=`<section class="card"><h3>Feedback</h3>${fbBox()}</section>`;
-h+=`<section class="card"><h3>Sauvegarde</h3><p class="mute sm">Tes données restent sur ce téléphone, rien n’est envoyé (sauf, si tu actives les rappels, ton prénom, ta note du jour et ta série). Pour changer de téléphone, copie ta sauvegarde, garde-la dans tes notes, puis colle-la ici sur le nouveau.</p><button class="btn ghost wide" data-act="backup" style="margin:10px 0">Copier ma sauvegarde</button><textarea id="rs" placeholder="Colle ta sauvegarde ici"></textarea><button class="btn ghost wide" data-act="restore" style="margin-top:8px">Restaurer</button></section>`;
+h+=`<section class="card"><h3>Sauvegarde</h3><p class="mute sm">Tes données restent sur ce téléphone, rien n’est envoyé, sauf les statistiques du test (prénom, piliers, notes, temps passé, fonctions utilisées) et, si tu actives les rappels, ta note du jour et ta série. Pour changer de téléphone, copie ta sauvegarde, garde-la dans tes notes, puis colle-la ici sur le nouveau.</p><button class="btn ghost wide" data-act="backup" style="margin:10px 0">Copier ma sauvegarde</button><textarea id="rs" placeholder="Colle ta sauvegarde ici"></textarea><button class="btn ghost wide" data-act="restore" style="margin-top:8px">Restaurer</button></section>`;
 h+=`<section class="card"><button class="btn danger wide" data-act="wipe">${arm==='wipe'?'Sûr ? Tout sera effacé':'Tout effacer et recommencer'}</button><p class="mute sm" style="text-align:center">Primus, version test. Pour l’avoir comme une appli : dans Safari, bouton Partager puis « Sur l’écran d’accueil ».</p></section>`;
 return h};
 
@@ -2154,7 +2154,7 @@ function render(){ro.disconnect();freezePast();setTimeout(ntSync,0);{const b=$('
 if(tab!=='today'&&tab!=='stats'&&tab!=='settings'&&!st.pillars.includes(tab))tab='today';
 {const cb=$('#calb');if(cb)calTop=cb.scrollTop}$('#view').innerHTML=(PIL.some(x=>x.id===tab)?noteBox(tab):'')+V[tab]();keepOpen($('#view'));{const cb=$('#calb');if(cb){if(calTop===null){const ms=st.rev.slots.filter(x=>x.d>=revWeek&&x.d<addDays(revWeek,7)).map(x=>tm(x.t)).filter(v=>v!==null);calTop=Math.max(0,((ms.length?Math.min(...ms):480)-CAL0*60-30)/60*CALH)}cb.scrollTop=calTop}else calTop=null}
 {const nt=navTabs(),tb=$('#tabs');$('nav.tabs').classList.toggle('many',nt.length>5);tb.innerHTML=nt.map(t=>`<button class="${tab===t[0]?'on':''}" data-act="tab" data-t="${t[0]}">${ICO[t[0]]}<span>${esc(t[1])}</span></button>`).join('');const on=tb.querySelector('.on');if(on&&tb.scrollWidth>tb.clientWidth)tb.scrollLeft=on.offsetLeft-(tb.clientWidth-on.offsetWidth)/2}
-['ch14','chS','chP','chM'].forEach(id=>{const c=document.getElementById(id);if(c)ro.observe(c)});drawCharts();fxAfter()}
+['ch14','chS','chP','chM'].forEach(id=>{const c=document.getElementById(id);if(c)ro.observe(c)});drawCharts();fxAfter();if(typeof consShow==='function')consShow()}
 
 
 /* ---------- figurines d'exercices ---------- */
@@ -2361,7 +2361,7 @@ const num=v=>{const n=parseFloat(String(v).replace(',','.').replace(/\s/g,''));r
 const reRender=()=>$('#onb').classList.contains('open')?renderOnb():render();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,D=b.dataset,today=dk();
 if(a!==arm)arm='';if(a!=='gDelLog')gDelArm='';
-switch(a){
+useAct(a);switch(a){
 case 'tab':if(D.t!==tab)fxIn=true;if(sv)closeSheet();lpf=null;spPick=null;if(D.t!==tab)cmode='daily';tab=D.t;qPick=null;hintOn=false;render();scrollTo(0,0);break;
 case 'tile':homeOpen=homeOpen===D.p?null:D.p;render();if(homeOpen){const t=document.querySelector('.tile.open');t&&t.scrollIntoView({behavior:'smooth',block:'nearest'})}break;
 case 'hint':hintOn=!hintOn;render();break;
@@ -2618,8 +2618,52 @@ const m=tx.match(/<script type="application\/json" id="brief">([\s\S]*?)<\/scrip
 if(!nb||!nb.date||!Array.isArray(nb.top)||(BRIEF&&nb.date<=BRIEF.date))return;BRIEF=nb;const el=$('#brief');if(el)el.textContent=m[1];if(!sv&&st.onb)render()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBrief()});setInterval(()=>{if(!document.hidden)refreshBrief()},600000);
 
+/* ---------- statistiques du test pour Darius (seulement après « J'accepte ») ----------
+   Envoyé à Supabase : identifiant au hasard du téléphone, prénom, piliers, note du jour et de chaque pilier,
+   temps passé (total et par onglet), nombre d'utilisations des fonctions. Jamais les montants, la spiritualité ni le cycle.
+   Les données de l'appli (st) ne sont jamais effacées ni modifiées par ce bloc : il ajoute seulement st.use, st.cons, st.blk. */
+const USE_SKIP=new Set(['spiritualite']);
+const FN={play:'Séance guidée',gStart:'Séance à la salle',sQuick:'Séance rapide',newSes:'Séance créée',kcPhoto:'Photo du plat',kcAdd:'Calories ajoutées',mealAdd:'Calories ajoutées',recipe:'Recette ouverte',cook:'Recette cuisinée',addList:'Liste de courses',frAdd:'Frigo',addExp:'Dépense ajoutée',nospend:'Rien dépensé',savAdd:'Épargne',read:'Brief Actu lu',qAns:'Quiz du jour',fAns:'Culture G libre',hint:'Indice',lAdd:'Pages lues',lSave:'Pages lues',lAt:'Pages lues',lBook:'Livre choisi',saveSleep:'Nuit enregistrée',addSlot:'Révisions planifiées',addExam:'Partiel ajouté',plan:'Révisions organisées',wzOpen:'Mon pilier',meSave:'Mon pilier',card:'Carte partagée',avOpen:'Avatar',fbOpen:'Feedback',feedback:'Feedback',backup:'Sauvegarde',help:'Aide',news:'Nouveautés',ntYes:'Rappels activés'};
+const useOn=()=>!inFrame&&st.onb&&st.cons&&!st.blk;
+const useDay=d=>{const u=st.use||(st.use={});return u[d]||(u[d]={s:0,t:{},a:{}})};
+let useLast=Date.now();
+function useTick(){const now=Date.now(),dt=Math.min(now-useLast,15000);useLast=now;if(document.hidden||!useOn())return;
+ const x=useDay(dk()),s=dt/1000;x.s+=s;x.ok=0;const k=USE_SKIP.has(tab)?'':tab;if(k)x.t[k]=(x.t[k]||0)+s}
+function useAct(a){if(!useOn()||!FN[a])return;const x=useDay(dk()),k=FN[a];x.a[k]=(x.a[k]||0)+1;x.ok=0}
+let pinging=false;
+async function usePing(bye){if(inFrame||!st.onb||!st.cons||pinging)return;if(navigator.onLine===false)return;
+ const d=dk(),u=st.use||(st.use={});for(const k in u)if(dayDiff(k,d)>14)delete u[k];
+ const pil=st.pillars.filter(p=>!USE_SKIP.has(p));
+ const days=Object.keys(u).filter(k=>k===d||(!u[k].ok&&dayDiff(k,d)<=7)).map(k=>{const x=u[k],t={},p={};
+  for(const j in x.t)t[j]=Math.round(x.t[j]);for(const q of pil){try{const v=pScore(q,k);if(v!==null&&v!==undefined)p[q]=Math.round(v)}catch(e){}}
+  let n=null;try{n=Math.round(score(k))}catch(e){}return {d:k,s:Math.round(x.s),n,p,t,a:x.a}});
+ const body={p:{dev:devId(),name:st.user.f||'',pillars:pil,cur:bye?'':(USE_SKIP.has(tab)?'':tab),bye:bye?'1':'',days}};
+ pinging=true;
+ try{const r=await fetch(SB_URL+'/rest/v1/rpc/primus_ping',{method:'POST',keepalive:!!bye,headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(r.ok){const b=(await r.json())===true;days.forEach(x=>{if(x.d!==d&&u[x.d])u[x.d].ok=1});const was=!!st.blk;st.blk=b?1:0;save();if(was!==b)blkShow()}}catch(e){}
+ pinging=false}
+/* écran d'accord : obligatoire pour participer au test */
+function consShow(){if(inFrame||!st.onb||st.cons||$('#cons'))return;const o=document.createElement('div');o.id='cons';
+ o.style.cssText='position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto';
+ o.innerHTML=`<div style="max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 36px) 22px 40px"><div style="text-align:center"><svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><use href="#logo"/></svg></div>
+<h1 style="margin:16px 0 12px">Salut ${esc(st.user.f||'')} ! 👋</h1>
+<p>Petite nouveauté sur Primus 🙌 Pour continuer le test, j’ai besoin de ton accord pour mesurer ton utilisation de l’appli : temps passé, piliers faits, note du jour et fonctions utilisées. Ça m’aide à voir ce qui marche et ce qu’il faut améliorer.</p>
+<p style="margin-top:10px">Tes montants d’argent, ta spiritualité et ton cycle ne sont jamais envoyés, et tes données dans l’appli ne bougent pas.</p>
+<p style="margin-top:10px">Merci pour ton aide, ça compte beaucoup pour moi 🙏<br><b>Darius</b></p>
+<details class="card sm" style="margin-top:18px"><summary>Le détail</summary><p class="mute sm" style="margin-top:8px">Envoyé à Darius seulement : ton prénom, tes piliers, ta note du jour et celle de chaque pilier, le temps passé dans l’appli et dans chaque onglet, et le nombre de fois où tu utilises chaque fonction. Ces statistiques sont gardées pendant le test, au plus tard 12 mois, puis supprimées. Tu peux demander à Darius de les supprimer quand tu veux. Accepter est une condition pour participer au test.</p></details>
+<button class="btn wide" id="consok" style="margin-top:20px;min-height:56px;font-size:18px">J’accepte</button></div>`;
+ document.body.appendChild(o);$('#consok').onclick=()=>{st.cons=dk();save();o.remove();usePing()}}
+/* blocage décidé par Darius : l'appli s'arrête, les données restent dans le téléphone */
+function blkShow(){let o=$('#blk');if(!st.blk){if(o)o.remove();return}if(o)return;o=document.createElement('div');o.id='blk';
+ o.style.cssText='position:fixed;inset:0;z-index:70;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px';
+ o.innerHTML=`<div><div style="font-size:64px">🎮</div><h1 style="margin:14px 0 10px;font-size:40px">Game Over :)</h1><p class="mute">Ton accès à Primus est suspendu.<br>Tes données restent sur ton téléphone.</p></div>`;document.body.appendChild(o)}
+setInterval(useTick,5000);
+setInterval(()=>{if(!document.hidden)usePing()},30000);
+document.addEventListener('visibilitychange',()=>{useTick();if(document.hidden){save();usePing(1)}else usePing()});
+window.addEventListener('pagehide',()=>{useTick();save()});
+
 applyTheme();render();
-if(isOld)showMove();else{if(!st.onb){$('#onb').classList.add('open');renderOnb()}else if(!st.help){hp=0;st.help=true;save();openSheet('help')}else if(!st.av&&!st.avL)openSheet('av');takeData()}
+if(isOld)showMove();else{blkShow();usePing();if(!st.onb){$('#onb').classList.add('open');renderOnb()}else if(!st.help){hp=0;st.help=true;save();openSheet('help')}else if(!st.av&&!st.avL)openSheet('av');takeData()}
 refreshBrief();
 try{if('serviceWorker' in navigator&&!inFrame&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 window.__primusOK=true;

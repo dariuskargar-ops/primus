@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0d0d0f">
+<title>Primus admin</title>
+<!-- © Darius Kargar, tous droits réservés. Tableau de bord de Darius : seul son compte (table primus_admins) peut lire les données. -->
+<style>
+:root{--bg:#0d0d0f;--card:#17181c;--line:#2a2b31;--tx:#efefef;--mute:#9c9c9c;--acc:#7c6cff;--ok:#0aac23;--bad:#dc3c3d;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--s0:#6f6f76}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px 60px}
+h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 10px}h3{font-size:16px;margin:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:14px}
+.mute{color:var(--mute)}.sm{font-size:13px}
+.btn{appearance:none;border:0;border-radius:12px;background:var(--acc);color:#fff;font:600 15px/1 inherit;font-family:inherit;padding:12px 16px;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--tx)}.btn.danger{background:var(--bad)}.btn.sm{padding:8px 12px;min-height:36px;font-size:13px}
+input{width:100%;font:inherit;font-size:17px;padding:12px;border-radius:12px;border:1px solid var(--line);background:#0f1013;color:var(--tx);margin:8px 0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.tile b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}.seg button{background:none;border:0;color:var(--mute);font:inherit;font-size:13px;padding:8px 12px;cursor:pointer}.seg button.on{background:var(--acc);color:#fff}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--s0);margin-right:6px;vertical-align:middle}.dot.on{background:var(--ok);box-shadow:0 0 0 3px rgba(10,172,35,.25)}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 9px;font-size:12px;margin:6px 4px 0 0;color:var(--mute)}
+.pies{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:640px){.pies{grid-template-columns:1fr}}
+.pie{display:flex;gap:14px;align-items:center}.pie svg{flex:0 0 140px}
+.leg{list-style:none;margin:0;padding:0;flex:1;min-width:0}.leg li{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0}.leg i{flex:0 0 10px;height:10px;border-radius:3px}.leg span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.leg em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}th,td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:500}
+.u .stats{display:flex;gap:16px;margin-top:10px;flex-wrap:wrap}.u .stats div{font-size:12px;color:var(--mute)}.u .stats b{display:block;font-size:18px;color:var(--tx);font-variant-numeric:tabular-nums}
+.bars{display:flex;align-items:flex-end;gap:4px;height:44px;margin-top:10px}.bars div{flex:1;background:var(--s1);border-radius:4px 4px 0 0;min-height:2px;position:relative}.bars div.z{background:var(--line)}
+.blk{border-color:var(--bad)}.tag{color:var(--bad);font-weight:600;font-size:13px}
+details summary{cursor:pointer;color:var(--mute);font-size:13px;margin-top:10px}
+#msg{min-height:20px}
+</style>
+</head>
+<body>
+<main id="app"><p class="mute">Chargement…</p></main>
+<script>
+(()=>{
+const SB='https://bbspgzjaijtcburwbjeo.supabase.co',KEY='sb_publishable__43y5VHKWDUVI5aDvVuYHw_uJnleqAw',LS='primus-admin';
+const PN={today:'Accueil',stats:'Rapports',settings:'Réglages',sport:'Sport',argent:'Argent',actu:'Actu',cuisine:'Cuisine',revisions:'Révisions',sommeil:'Sommeil',culture:'Culture G',lecture:'Lecture',perso:'Mon pilier'};
+const PCOL={sport:'--s1',argent:'--s2',actu:'--s3',cuisine:'--s4',revisions:'--s5',sommeil:'--s6',culture:'--s7',lecture:'--s8',perso:'--s0'};
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pday=(t=Date.now())=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});
+const addD=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const dur=s=>{s=Math.round(s||0);if(s<60)return s?'<1 min':'0 min';const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
+const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);if(m<1)return 'à l’instant';if(m<60)return 'il y a '+m+' min';const h=Math.round(m/60);if(h<48)return 'il y a '+h+' h';return 'il y a '+Math.round(h/24)+' j'};
+const dlab=d=>new Date(d+'T12:00:00Z').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',timeZone:'UTC'});
+let ses=null;try{ses=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
+const keep=()=>{try{ses?localStorage.setItem(LS,JSON.stringify(ses)):localStorage.removeItem(LS)}catch(e){}};
+let users=[],days=[],per=7,open=new Set(),arm='',email='',loadedAt=0,timer=0;
+
+async function auth(path,body){const r=await fetch(SB+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.msg||j.error_description||j.message||('erreur '+r.status));return j}
+function setSes(j){ses={a:j.access_token,r:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,email:(j.user&&j.user.email)||ses&&ses.email||email};keep()}
+async function token(){if(!ses)throw new Error('login');if(Date.now()>ses.exp-60000){try{setSes(await auth('token?grant_type=refresh_token',{refresh_token:ses.r}))}catch(e){ses=null;keep();throw new Error('login')}}return ses.a}
+async function api(path,opt={}){const t=await token();const r=await fetch(SB+'/rest/v1/'+path,{...opt,headers:{apikey:KEY,Authorization:'Bearer '+t,'Content-Type':'application/json',...(opt.headers||{})}});
+ if(r.status===401){ses.exp=0;keep();throw new Error('login')}if(!r.ok)throw new Error('erreur '+r.status);const tx=await r.text();return tx?JSON.parse(tx):null}
+
+function login(step,msg){clearInterval(timer);app.innerHTML=`<h1>Primus admin</h1><div class="card"><h2>${step===2?'Recopie ton code':'Connexion'}</h2>
+${step===2?`<p class="mute sm">Un code vient d’être envoyé à ${esc(email)}. Regarde aussi tes spams.</p><input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="Code reçu par e-mail" maxlength="10"><button class="btn" id="go" style="width:100%">Entrer</button><button class="btn ghost sm" id="back" style="margin-top:10px">Changer d’e-mail</button>`
+:`<p class="mute sm">Tape ton e-mail : tu reçois un code pour entrer.</p><input id="em" type="email" autocomplete="email" placeholder="ton@email.fr" value="${esc(email)}"><button class="btn" id="go" style="width:100%">Recevoir mon code</button>`}
+<p id="msg" class="sm" style="color:var(--bad)">${esc(msg||'')}</p></div>`;
+ const go=$('#go');go.onclick=async()=>{go.disabled=true;$('#msg').textContent='';try{
+  if(step===2){const c=$('#code').value.replace(/\D/g,'');if(c.length<6)throw new Error('Le code a au moins 6 chiffres.');setSes(await auth('verify',{type:'email',email,token:c}));boot()}
+  else{email=$('#em').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(email))throw new Error('E-mail pas valide.');await auth('otp',{email,create_user:false});login(2)}}
+  catch(e){go.disabled=false;$('#msg').textContent=/rate|security purposes/i.test(e.message)?'Trop de codes demandés : attends quelques minutes.':/not found|signups not allowed|Signups/i.test(e.message)?'Cet e-mail n’a pas de compte (voir les étapes de mise en place).':/expired|invalid/i.test(e.message)?'Code faux ou expiré.':e.message}};
+ const b=$('#back');if(b)b.onclick=()=>login(1);
+ const inp=$('#code')||$('#em');inp.focus();inp.onkeydown=e=>{if(e.key==='Enter')go.click()}}
+
+async function boot(){if(!ses)return login(1);try{const ok=await api('rpc/primus_is_admin',{method:'POST',body:'{}'});
+ if(ok!==true){app.innerHTML=`<h1>Primus admin</h1><div class="card"><p>Ce compte (${esc(ses.email)}) n’a pas accès au tableau de bord.</p><button class="btn ghost" id="out">Se déconnecter</button></div>`;$('#out').onclick=out;return}
+ await load();clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)load()},15000)}catch(e){if(e.message==='login')login(1,'Reconnecte-toi.');else app.innerHTML=`<h1>Primus admin</h1><div class="card"><p>Impossible de charger : ${esc(e.message)}</p><button class="btn" onclick="location.reload()">Réessayer</button></div>`}}
+function out(){ses=null;keep();login(1)}
+async function load(){try{const from=addD(pday(),-30);
+ [users,days]=await Promise.all([api('primus_users?select=*'),api('primus_days?select=*&day=gte.'+from+'&order=day.asc')]);loadedAt=Date.now();draw()}
+ catch(e){if(e.message==='login')login(1,'Reconnecte-toi.')}}
+
+const online=u=>u.cur&&Date.now()-new Date(u.last_seen)<75000;
+const dOf=(dev,d)=>days.find(x=>x.dev===dev&&x.day===d);
+function sumMap(rows,f){const m={};rows.forEach(r=>{const o=r[f]||{};for(const k in o)m[k]=(m[k]||0)+(+o[k]||0)});return m}
+function pie(title,m,colorOf,fmt,empty){const all=Object.entries(m).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),tot=all.reduce((s,x)=>s+x[1],0);
+ if(!tot)return `<div class="card"><h2>${title}</h2><p class="mute sm">${empty}</p></div>`;
+ let parts=all.slice(0,6);if(all.length>6)parts.push(['Autres',all.slice(6).reduce((s,x)=>s+x[1],0)]);
+ const R=60,C=2*Math.PI*R;let off=0;const segs=parts.map((p,i)=>{const len=p[1]/tot*C,col=p[0]==='Autres'?'var(--s0)':colorOf(p[0],i);
+  const gap=parts.length>1?Math.min(2,len/2):0;const s=`<circle r="${R}" cx="70" cy="70" fill="none" stroke="${col}" stroke-width="22" stroke-dasharray="${Math.max(0,len-gap)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"><title>${esc(p[0])} : ${fmt(p[1])} (${Math.round(p[1]/tot*100)} %)</title></circle>`;off+=len;return s}).join('');
+ return `<div class="card"><h2>${title}</h2><div class="pie"><svg viewBox="0 0 140 140" width="140" height="140" role="img" aria-label="${esc(title)}">${segs}</svg>
+<ul class="leg">${parts.map((p,i)=>`<li><i style="background:${p[0]==='Autres'?'var(--s0)':colorOf(p[0],i)}"></i><span>${esc(p[0])}</span><em>${Math.round(p[1]/tot*100)} %</em></li>`).join('')}</ul></div>
+<details><summary>Voir les chiffres</summary><table>${all.map(p=>`<tr><td>${esc(p[0])}</td><td>${fmt(p[1])}</td><td>${Math.round(p[1]/tot*100)} %</td></tr>`).join('')}</table></details></div>`}
+
+function draw(){const today=pday(),from=addD(today,-(per-1)),pr=days.filter(x=>x.day>=from);
+ const us=[...users].sort((a,b)=>(online(b)-online(a))||(new Date(b.last_seen)-new Date(a.last_seen)));
+ const tD=days.filter(x=>x.day===today),on=us.filter(online).length,act=tD.filter(x=>x.secs>0);
+ const avgT=act.length?act.reduce((s,x)=>s+x.secs,0)/act.length:0,sc=tD.filter(x=>x.score!=null&&x.secs>0),avgN=sc.length?Math.round(sc.reduce((s,x)=>s+x.score,0)/sc.length):null;
+ const tabs=sumMap(pr,'tabs'),pil={};for(const k in tabs)if(PCOL[k])pil[PN[k]]=tabs[k];
+ const pc=n=>{const id=Object.keys(PN).find(k=>PN[k]===n);return `var(${PCOL[id]||'--s0'})`},fc=(n,i)=>`var(--s${i+1})`;
+ const wk=[...Array(7)].map((_,i)=>addD(today,i-6));
+ let h=`<div class="row"><h1>Primus admin</h1><div><span class="mute sm">Mis à jour ${new Date(loadedAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span> <button class="btn ghost sm" id="out">Déconnexion</button></div></div>
+<div class="tiles"><div class="tile"><span class="mute sm">Testeurs</span><b>${us.length}</b></div><div class="tile"><span class="mute sm"><span class="dot on"></span>En ligne</span><b>${on}</b></div>
+<div class="tile"><span class="mute sm">Temps moyen aujourd’hui</span><b>${dur(avgT)}</b></div><div class="tile"><span class="mute sm">Note moyenne aujourd’hui</span><b>${avgN==null?'–':avgN}</b></div></div>
+<div class="row" style="margin-top:18px"><h2 style="margin:0">Le plus utilisé</h2><div class="seg">${[[1,'Aujourd’hui'],[7,'7 jours'],[30,'30 jours']].map(p=>`<button data-per="${p[0]}" class="${per===p[0]?'on':''}">${p[1]}</button>`).join('')}</div></div>
+<div class="pies">${pie('Piliers (temps passé)',pil,pc,dur,'Pas encore de données.')}${pie('Fonctions (utilisations)',sumMap(pr,'acts'),fc,v=>v+' fois','Pas encore de données.')}</div>
+<div class="card"><h2>Temps d’écran par testeur et par jour</h2><div class="tw"><table><tr><th>Testeur</th>${wk.map(d=>`<th>${dlab(d)}</th>`).join('')}</tr>
+${us.map(u=>`<tr><td>${esc(u.name||'?')}</td>${wk.map(d=>{const x=dOf(u.dev,d);return `<td class="${x&&x.secs?'':'mute'}">${x&&x.secs?dur(x.secs):'–'}</td>`}).join('')}</tr>`).join('')||'<tr><td class="mute">Personne pour l’instant</td></tr>'}</table></div></div>
+<h2 style="margin-top:22px">Les testeurs</h2>`;
+ if(!us.length)h+=`<div class="card mute sm">Aucun testeur n’a encore accepté. Ils apparaîtront ici dès qu’ils ouvrent Primus et appuient sur « J’accepte ».</div>`;
+ us.forEach(u=>{const t=dOf(u.dev,today)||{},o=online(u),w=wk.map(d=>(dOf(u.dev,d)||{}).secs||0),mx=Math.max(...w,1),avg=w.reduce((s,v)=>s+v,0)/7;
+  const hist=days.filter(x=>x.dev===u.dev).sort((a,b)=>b.day<a.day?-1:1).slice(0,14);
+  h+=`<div class="card u ${u.blocked?'blk':''}"><div class="row"><h3><span class="dot ${o?'on':''}"></span>${esc(u.name||'Sans prénom')}</h3>${u.blocked?'<span class="tag">Game Over</span>':''}</div>
+<p class="mute sm" style="margin:4px 0 0">${o?`En ligne depuis ${dur((Date.now()-new Date(u.sess_start||u.last_seen))/1000)} · ${esc(PN[u.cur]||u.cur)}`:'Vu '+ago(u.last_seen)} · accord le ${new Date(u.consent_at||u.first_seen).toLocaleDateString('fr-FR')}</p>
+<div>${(u.pillars||[]).map(p=>`<span class="chip">${esc(PN[p]||p)}${t.pil&&t.pil[p]!=null?' · '+t.pil[p]:''}</span>`).join('')}</div>
+<div class="stats"><div>Aujourd’hui<b>${dur(t.secs)}</b></div><div>Note du jour<b>${t.score!=null?t.score:'–'}</b></div><div>Moyenne 7 j<b>${dur(avg)}</b></div></div>
+<div class="bars" role="img" aria-label="Temps d’écran sur 7 jours">${w.map((v,i)=>`<div class="${v?'':'z'}" style="height:${Math.max(4,v/mx*100)}%" title="${dlab(wk[i])} : ${dur(v)}"></div>`).join('')}</div>
+<div class="row sm mute" style="margin-top:2px"><span>${dlab(wk[0])}</span><span>aujourd’hui</span></div>
+<details data-dev="${esc(u.dev)}" ${open.has(u.dev)?'open':''}><summary>Détail jour par jour</summary><div class="tw"><table><tr><th>Jour</th><th>Temps</th><th>Note</th><th>Piliers</th></tr>
+${hist.map(x=>`<tr><td>${dlab(x.day)}</td><td>${dur(x.secs)}</td><td>${x.score!=null?x.score:'–'}</td><td style="text-align:left">${Object.entries(x.pil||{}).map(([k,v])=>esc(PN[k]||k)+' '+v).join(', ')||'–'}</td></tr>`).join('')||'<tr><td class="mute">Rien</td></tr>'}</table></div>
+<div class="row" style="margin-top:12px;justify-content:flex-start"><button class="btn ${u.blocked?'':'danger'} sm" data-blk="${esc(u.dev)}" data-b="${u.blocked?0:1}">${u.blocked?'Débloquer':(arm==='b'+u.dev?'Sûr ? Game Over':'Bloquer (Game Over)')}</button>
+<button class="btn ghost sm" data-fgt="${esc(u.dev)}">${arm==='f'+u.dev?'Sûr ? Ses stats seront supprimées':'Supprimer ses stats'}</button></div>
+<p class="mute sm" style="margin:8px 0 0">Bloquer ou supprimer ne touche jamais aux données dans son téléphone.</p></details></div>`});
+ app.innerHTML=h;
+ $('#out').onclick=out;
+ app.querySelectorAll('[data-per]').forEach(b=>b.onclick=()=>{per=+b.dataset.per;draw()});
+ app.querySelectorAll('details[data-dev]').forEach(d=>d.ontoggle=()=>{d.open?open.add(d.dataset.dev):open.delete(d.dataset.dev)});
+ app.querySelectorAll('[data-blk]').forEach(b=>b.onclick=async()=>{const dev=b.dataset.blk,v=b.dataset.b==='1';if(v&&arm!=='b'+dev){arm='b'+dev;draw();return}arm='';
+  b.disabled=true;try{await api('rpc/primus_block',{method:'POST',body:JSON.stringify({dev,b:v})});await load()}catch(e){alertMsg(e)}});
+ app.querySelectorAll('[data-fgt]').forEach(b=>b.onclick=async()=>{const dev=b.dataset.fgt;if(arm!=='f'+dev){arm='f'+dev;draw();return}arm='';
+  b.disabled=true;try{await api('rpc/primus_forget',{method:'POST',body:JSON.stringify({dev})});open.delete(dev);await load()}catch(e){alertMsg(e)}})}
+function alertMsg(e){if(e.message==='login')login(1,'Reconnecte-toi.');else{const p=document.createElement('p');p.className='sm';p.style.color='var(--bad)';p.textContent='Échec : '+e.message;app.prepend(p)}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ses&&users)load()});
+boot();
+})();
+</script>
+</body>
+</html>

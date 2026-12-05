@@ -292,7 +292,15 @@ nav.tabs button.on{color:var(--acc)}
 .boss{display:flex;gap:12px;align-items:center;margin-top:12px}.boss .be{font-size:40px;line-height:1}.boss b,.boss small{display:block}.boss .bar i{background:linear-gradient(90deg,#ff6b6b,#ffb86b)}.boss.won .be{filter:grayscale(1);opacity:.6}
 .sgr{list-style:none;margin:0;padding:0;display:grid;gap:6px}.sgr li{display:flex;align-items:center;gap:10px}.sgr li em{font-style:normal;color:var(--mute);width:16px;text-align:right}.sgr li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sgr li.me span{font-weight:700}
 .scode{letter-spacing:2px;font-size:16px}.socn{border-color:var(--acc)}.socn>div+div{margin-top:4px}
-.socm{display:block;width:100%;text-align:left}.socm b,.socm span{display:block}.socm span{margin-top:3px}
+.socm{display:block;width:100%;text-align:left}.socm b,.socm>span.sm{display:block}.socm>span.sm{margin-top:3px}.sstack{display:flex;margin-bottom:8px}.sstack>*{margin-right:-6px;flex:none}
+.sring{--c:var(--acc);width:52px;height:52px;border-radius:50%;display:grid;place-items:center;flex:none;background:conic-gradient(var(--c) var(--p),var(--line) 0)}.sring.ok{--c:var(--good)}.sring b{width:42px;height:42px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:17px}.sring.ok b{color:var(--good)}
+.bossc{margin-top:12px;padding:14px;border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,#ff5f6d 16%,transparent),color-mix(in srgb,#ffb86b 8%,transparent));border:1px solid color-mix(in srgb,#ff5f6d 30%,transparent);position:relative;overflow:hidden}
+.bossh{display:flex;gap:12px;align-items:center}.bossh .be{font-size:52px;line-height:1;animation:bossb 2.4s ease-in-out infinite}.bossh small{display:block;font-size:11px;letter-spacing:.12em;color:#ffb3a1;font-weight:700}.bossh b{display:block;font-size:17px}.bossh i{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+@keyframes bossb{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-4px) rotate(3deg)}}
+.hpb{display:flex;gap:3px;margin-top:12px}.hpb i{flex:1;height:10px;border-radius:3px;background:rgba(255,255,255,.12)}.hpb i.on{background:linear-gradient(180deg,#ff8a6b,#ff3d5a)}
+.bossc.won .be{filter:grayscale(1);transform:rotate(-20deg);animation:none;opacity:.6}.bossc .ko{margin-left:auto;font-weight:900;font-size:26px;color:var(--good);transform:rotate(-8deg)}
+.hitc{display:inline-block;padding:3px 9px;border-radius:99px;background:var(--line);margin:2px 2px 0 0}
+@media (prefers-reduced-motion:reduce){.bossh .be{animation:none}}
 @media (prefers-reduced-motion:reduce){#view.vin>*,#view.vin .tiles>*,#view.vin .bar i,#view.vin .gem,.gem.ok .go,.chk.pop .ci,.chk.pop.on .ci::before,.btn.pop,.pgrid button.pop,.tabs button.on svg{animation:none!important}}
 @media (max-width:380px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.kpis{justify-content:center}.exr{grid-template-columns:1fr 56px auto auto auto}.exr .u{display:none}.hb{grid-template-columns:6.5em 1fr 4.4em}}
 </style>
@@ -2726,6 +2734,7 @@ function socRender(){if(sv||(tab!=='amis'&&tab!=='today'))return;const a=documen
 function socAv(o,sz){const a=o&&o.av;if(a&&a.f&&AVS[a.f])return avSVG(a.f,+a.c||0,o.n>=80?'feu':'ok',sz);
  return `<span class="sav" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.45)}px">${esc(((o&&(o.name||o.h))||'?').slice(0,1).toUpperCase())}</span>`}
 const socNm=o=>esc(o.name||('@'+o.h));
+const socRing=f=>{const has=f.n!==null&&f.n!==undefined,v=has?f.n:(f.ok?100:0);return `<span class="sring ${f.ok?'ok':''}" style="--p:${v}%"><b>${has?f.n:(f.ok?'✓':'—')}</b></span>`};
 const socPN=p=>p==='perso'?'Son pilier perso':(pDef(p)?pDef(p).n:p);
 async function socShare(text,ok){try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(text);toast(ok||'Copié : colle-le dans WhatsApp')}catch(e){toast(text)}}
@@ -2735,7 +2744,7 @@ function socHome(){if(inFrame||!st.onb)return '';
  if(!socOn()||!socD)return '';const F=socD.friends||[],ok=F.filter(f=>f.ok).length,g=socD.got||[],nu=socD.nudges||[],ai=socD.asks_in||[];
  if(!F.length&&!ai.length&&!g.length)return '';
  const l=[];if(nu.length)l.push(`👋 ${socNm(nu[0])} pense à toi`);if(ai.length)l.push(`${ai.length} demande${ai.length>1?'s':''} d’ami`);if(g.length)l.push(`${g.slice(0,3).map(x=>x.e).join(' ')} de ${socNm(g[0])}${g.length>1?' et d’autres':''}`);
- return `<button class="card socm" data-act="tab" data-t="amis"><b>👥 ${!F.length?'Tes amis':ok?`${ok} ami${ok>1?'s':''} sur ${F.length} ${ok>1?'ont':'a'} validé aujourd’hui`:F.length===1?`${socNm(F[0])} n’a pas encore validé`:'Tes amis n’ont pas encore validé'}</b>${l.length?`<span class="sm mute">${l.join(' · ')}</span>`:''}</button>`}
+ return `<button class="card socm" data-act="tab" data-t="amis"><span class="sstack">${F.slice(0,4).map(f=>socAv(f,30)).join('')}</span><b>👥 ${!F.length?'Tes amis':ok?`${ok} ami${ok>1?'s':''} sur ${F.length} ${ok>1?'ont':'a'} validé aujourd’hui`:F.length===1?`${socNm(F[0])} n’a pas encore validé`:'Tes amis n’ont pas encore validé'}</b>${l.length?`<span class="sm mute">${l.join(' · ')}</span>`:''}</button>`}
 /* l'onglet Amis */
 V.amis=()=>{setTimeout(()=>socSync(),0);
  if(inFrame)return `<section class="card"><p>Ouvre Primus depuis son icône pour voir tes amis.</p></section>`;
@@ -2755,10 +2764,10 @@ V.amis=()=>{setTimeout(()=>socSync(),0);
  for(const g of D.ginv||[])h+=`<section class="card socn"><p style="margin:0">👾 <b>${esc(g.by)}</b> t’invite dans le groupe <b>« ${esc(g.name)} »</b></p><div class="acts" style="margin-top:10px"><button class="btn sm" data-act="socGiYes" data-id="${g.id}">Rejoindre</button><button class="btn ghost sm" data-act="socGiNo" data-id="${g.id}">Non merci</button></div></section>`;
  const F=D.friends||[],mok=socMeOk();
  h+=`<h3 class="sech">Mes amis</h3>`;
- if(!F.length)h+=`<section class="card"><p class="mute sm">Pas encore d’amis. Partage ton pseudo <b>@${esc(me.h)}</b>, ou ajoute le leur ci-dessus.</p></section>`;
+ if(!F.length)h+=`<section class="card" style="text-align:center"><div style="font-size:44px">👋</div><p style="margin:6px 0 4px"><b>Pas encore d’amis</b></p><p class="mute sm">Donne-leur ton pseudo <b>@${esc(me.h)}</b>, ou tape le leur tout en haut.</p><button class="btn ghost sm" data-act="socShare" style="margin-top:10px">Partager mon pseudo</button></section>`;
  for(const f of F){const pil=Object.entries(f.pil||{});
   const stt=f.ok&&mok?'Validé tous les deux aujourd’hui ✓':f.ok?'À toi de valider !':mok?'À son tour de valider':'Validez tous les deux pour la garder';
-  h+=`<section class="card socf"><div class="sfh">${socAv(f,44)}<div><b>${socNm(f)}</b><span class="mute sm">@${esc(f.h)}${f.streak?` · 🔥 ${f.streak} j`:''}</span></div><span class="sscore ${f.ok?'ok':''}">${f.n!==null&&f.n!==undefined?f.n:(f.ok?'✓':'—')}</span></div>
+  h+=`<section class="card socf"><div class="sfh">${socAv(f,44)}<div><b>${socNm(f)}</b><span class="mute sm">@${esc(f.h)}${f.streak?` · 🔥 ${f.streak} j`:''}</span></div>${socRing(f)}</div>
 ${pil.length?`<div class="spil">${pil.map(([p,v])=>`<span class="${v>=60?'on':''}" title="${esc(socPN(p))} : ${v}">${ICO[p]||''}<i>${v>=60?'✓':v}</i></span>`).join('')}</div>`:''}
 <div class="duo"><span>🤝</span><div><b>Série à deux : ${f.duo} jour${f.duo>1?'s':''}</b><span class="mute sm">${stt}</span></div></div>
 <div class="sre">${SOC_E.map(e=>`<button class="${(f.mine||[]).includes(e)?'on':''}" data-act="socReact" data-id="${f.id}" data-e="${e}" aria-label="Réagir ${e}">${e}</button>`).join('')}${f.ok?'':`<button class="nud" data-act="socNudge" data-id="${f.id}" ${f.nudged?'disabled':''}>${f.nudged?'Rappel envoyé ✓':'👋 Rappelle-lui'}</button>`}</div>
@@ -2766,10 +2775,14 @@ ${pil.length?`<div class="spil">${pil.map(([p,v])=>`<span class="${v>=60?'on':''
  if((D.asks_out||[]).length)h+=`<section class="card"><p class="sm mute">En attente de réponse</p>${D.asks_out.map(a=>`<div class="row" style="margin-top:6px"><span>@${esc(a.h)}</span><button class="btn ghost sm" data-act="socRm" data-id="${a.id}">Annuler</button></div>`).join('')}</section>`;
  h+=`<h3 class="sech">Défis d’équipe</h3>`;
  for(const g of D.groups||[]){const B=g.boss,left=Math.max(0,B.hp-B.dmg),L=g.last;
-  h+=`<section class="card"><div class="row"><h3 style="margin:0">${esc(g.name)}</h3><span class="mute sm">${(g.members||[]).length} membre${(g.members||[]).length>1?'s':''}</span></div>
-<div class="boss ${left?'':'won'}"><span class="be">${B.e}</span><div style="flex:1"><b>${esc(B.name)}</b><small class="mute">Boss de la semaine · ${left?`${left} PV sur ${B.hp}`:'battu !'}</small><div class="bar"><i style="width:${Math.round(left/B.hp*100)}%"></i></div></div></div>
-<p class="sm" style="margin:6px 0 10px">${left?`Chaque journée validée d’un membre lui retire 1 PV. Battez-le avant dimanche minuit !`:'🏆 Bravo l’équipe, le boss est battu ! Un nouveau arrive lundi.'}</p>
-<ol class="sgr">${(g.members||[]).map((m,i)=>`<li class="${m.me?'me':''}"><em>${i+1}</em>${socAv(m,30)}<span>${socNm(m)}${m.ok?' ✓':''}</span><b>${m.week} j</b></li>`).join('')}</ol>
+  const M=g.members||[],hitT=M.filter(m=>m.ok);if(!left&&!(st.socWin&&st.socWin[g.id]===B.wk)){(st.socWin||(st.socWin={}))[g.id]=B.wk;save();setTimeout(()=>{try{fxConfetti(true)}catch(e){}toast('🏆 Boss battu ! Bravo l’équipe')},300)}
+  h+=`<section class="card"><div class="row"><h3 style="margin:0">${esc(g.name)}</h3><span class="mute sm">${M.length} membre${M.length>1?'s':''}${g.wins?` · 🏆 ${g.wins}`:''}</span></div>
+<div class="bossc ${left?'':'won'}"><div class="bossh"><span class="be">${B.e}</span><div><small>BOSS DE LA SEMAINE</small><b>${esc(B.name)}</b>${left?`<i>${esc(B.t||'')}</i>`:''}</div>${left?'':'<span class="ko">K.O.</span>'}</div>
+<div class="hpb">${Array.from({length:B.hp},(_,i)=>`<i class="${i<left?'on':''}"></i>`).join('')}</div>
+<div class="row sm" style="margin-top:6px"><span>💥 ${B.dmg} coup${B.dmg>1?'s':''}</span><span>${left?`${left} PV restant${left>1?'s':''}`:'Battu ! 🏆'}</span></div></div>
+<p class="sm" style="margin:10px 0">${left?`Chaque journée validée = 1 coup contre la flemme. K.O. avant dimanche minuit !`:'Bravo l’équipe, la flemme a perdu ! Un nouveau boss arrive lundi.'}</p>
+${hitT.length?`<p class="sm" style="margin:0 0 10px">Aujourd’hui : ${hitT.map(m=>`<span class="hitc">${socNm(m)} 💥</span>`).join(' ')}</p>`:''}
+<ol class="sgr">${M.map((m,i)=>`<li class="${m.me?'me':''}"><em>${i+1}</em>${socAv(m,30)}<span>${socNm(m)}${m.ok?' ✓':''}</span><b>${m.week} j</b></li>`).join('')}</ol>
 ${L&&L.dmg>0?`<p class="mute sm" style="margin-top:8px">Semaine dernière : ${esc(L.name)} ${L.dmg>=L.hp?'battu ✓':`a gagné (${L.dmg}/${L.hp})`}</p>`:''}
 ${(()=>{const ids=new Set((g.members||[]).map(m=>m.id)),fr=F.filter(f=>!ids.has(f.id));return `<details class="smore" data-keep="sgi${g.id}" style="margin-top:12px"><summary class="btn ghost wide sm">Ajouter un ami au groupe</summary><div style="margin-top:8px">${fr.length?fr.map(f=>`<div class="row" style="margin-top:6px"><span style="display:flex;gap:8px;align-items:center">${socAv(f,28)}${socNm(f)}</span><button class="btn ghost sm" data-act="socGInv" data-g="${g.id}" data-id="${f.id}">Inviter</button></div>`).join(''):'<p class="mute sm">Tous tes amis sont déjà dans le groupe. Tu peux aussi partager le code ci-dessous.</p>'}</div></details>`})()}
 <div class="row" style="margin-top:10px;gap:8px"><span class="sm">Code : <b class="scode">${esc(g.code)}</b></span><span style="display:flex;gap:6px"><button class="btn ghost sm" data-act="socGShare" data-c="${esc(g.code)}" data-n="${esc(g.name)}">Partager</button><button class="btn ghost sm" data-act="socGLeave" data-id="${g.id}">Quitter</button></span></div></section>`}

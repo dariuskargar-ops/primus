@@ -166,16 +166,20 @@ $$;
 create or replace function public.soc_boss(gid uuid, wk date) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare
-  names text[] := array['Le Monstre du Canapé','Monsieur Demain','Le Scroll Infini','La Grasse Mat''',
-                        'Le Roi de la Flemme','Le Snooze','Le Grignoteur de Minuit','La Procrastination'];
-  emo   text[] := array['🛋️','⏳','📱','😴','👑','⏰','🍪','🌀'];
+  -- les boss, tous sur le thème de la procrastination et de la flemme
+  names text[] := array['La Flemme','La Procrastination','Monsieur « Je le ferai demain »','Le Scroll Infini',
+                        'Le Canapé Magnétique','Le Snooze','L''Excuse Parfaite','La Grasse Mat'''];
+  emo   text[] := array['🦥','👾','⏳','📱','🛋️','⏰','🙄','😴'];
+  taunt text[] := array['« Allez, une petite sieste et on verra… »','« Pourquoi aujourd''hui ? Demain, c''est mieux. »',
+                        '« Lundi, promis, tu commences. »','« Encore une vidéo, juste une. »','« Reste assis, t''es bien là. »',
+                        '« 5 minutes de plus… puis 5 autres. »','« T''as une bonne raison de pas le faire. »','« Midi, c''est encore le matin. »'];
   i int := (((wk - date '2026-11-30') / 7) % 8 + 8) % 8 + 1;
   m int; dmg int;
 begin
   select count(*) into m from soc_members where soc_members.gid = soc_boss.gid;
   select count(*) into dmg from soc_days d join soc_members x on x.uid = d.uid and x.gid = soc_boss.gid
     where d.day between wk and least(wk + 6, soc_today()) and d.score >= 60;
-  return jsonb_build_object('name', names[i], 'e', emo[i], 'hp', greatest(m, 1) * 4, 'dmg', dmg, 'wk', wk);
+  return jsonb_build_object('name', names[i], 'e', emo[i], 't', taunt[i], 'hp', greatest(m, 1) * 4, 'dmg', dmg, 'wk', wk);
 end $$;
 
 -- ---------- fonctions appelées par l'appli ----------
@@ -278,6 +282,9 @@ begin
                'id', g.id, 'name', g.name, 'code', g.code, 'owner', g.owner = me,
                'boss', soc_boss(g.id, wk),
                'last', soc_boss(g.id, wk - 7),
+               'wins', (select count(*) from generate_series(1, 12) n
+                        where wk - 7 * n >= (g.created_at at time zone 'Europe/Paris')::date - 6
+                          and (soc_boss(g.id, wk - 7 * n)->>'dmg')::int >= (soc_boss(g.id, wk - 7 * n)->>'hp')::int),
                'members', (
                  select jsonb_agg(soc_card(m2.uid) || jsonb_build_object(
                           'week', (select count(*) from soc_days d where d.uid = m2.uid and d.day between wk and today and d.score >= 60),

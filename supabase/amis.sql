@@ -250,7 +250,7 @@ begin
                'duo', soc_duo(me, f.dst),
                'mine', coalesce((select jsonb_agg(r.e) from soc_reacts r where r.src = me and r.dst = f.dst and r.day = today), '[]'::jsonb),
                'nudged', exists (select 1 from soc_nudges n where n.src = me and n.dst = f.dst and n.day = today))
-             order by (select s.name from soc_users s where s.id = f.dst))
+             order by (select coalesce(d.score, -1) from soc_users s left join soc_days d on d.uid = s.id and d.day = today where s.id = f.dst) desc)
       from soc_links f where f.src = me and f.st = 'ok' and soc_friends(me, f.dst)), '[]'::jsonb),
     'asks_in', coalesce((
       select jsonb_agg(jsonb_build_object('id', s.id, 'h', s.handle, 'name', s.name, 'av', s.av) order by l.at)

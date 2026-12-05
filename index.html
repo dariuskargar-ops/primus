@@ -2173,7 +2173,7 @@ function render(){ro.disconnect();freezePast();setTimeout(ntSync,0);{const b=$('
 if(tab!=='today'&&tab!=='stats'&&tab!=='settings'&&tab!=='amis'&&!st.pillars.includes(tab))tab='today';
 {const cb=$('#calb');if(cb)calTop=cb.scrollTop}$('#view').innerHTML=(PIL.some(x=>x.id===tab)?noteBox(tab):'')+V[tab]();keepOpen($('#view'));{const cb=$('#calb');if(cb){if(calTop===null){const ms=st.rev.slots.filter(x=>x.d>=revWeek&&x.d<addDays(revWeek,7)).map(x=>tm(x.t)).filter(v=>v!==null);calTop=Math.max(0,((ms.length?Math.min(...ms):480)-CAL0*60-30)/60*CALH)}cb.scrollTop=calTop}else calTop=null}
 {const nt=navTabs(),tb=$('#tabs');$('nav.tabs').classList.toggle('many',nt.length>5);tb.innerHTML=nt.map(t=>`<button class="${tab===t[0]?'on':''}" data-act="tab" data-t="${t[0]}">${ICO[t[0]]}<span>${esc(t[1])}</span></button>`).join('');const on=tb.querySelector('.on');if(on&&tb.scrollWidth>tb.clientWidth)tb.scrollLeft=on.offsetLeft-(tb.clientWidth-on.offsetWidth)/2}
-['ch14','chS','chP','chM'].forEach(id=>{const c=document.getElementById(id);if(c)ro.observe(c)});drawCharts();fxAfter();if(typeof consShow==='function')consShow()}
+['ch14','chS','chP','chM'].forEach(id=>{const c=document.getElementById(id);if(c)ro.observe(c)});drawCharts();fxAfter();if(typeof consShow==='function')consShow();if(typeof vidShow==='function')vidShow()}
 
 
 /* ---------- figurines d'exercices ---------- */
@@ -2677,7 +2677,22 @@ function consShow(){if(inFrame||!st.onb||st.cons||$('#cons'))return;const o=docu
 <p style="margin-top:10px">Merci pour ton aide, ça compte beaucoup pour moi 🙏<br><b>Darius</b></p>
 <details class="card sm" style="margin-top:18px"><summary>Le détail</summary><p class="mute sm" style="margin-top:8px">Envoyé à Darius seulement : ton prénom, tes piliers, ta note du jour et celle de chaque pilier, le temps passé dans l’appli et dans chaque onglet, et le nombre de fois où tu utilises chaque fonction. Ces statistiques sont gardées pendant le test, au plus tard 12 mois, puis supprimées. Tu peux demander à Darius de les supprimer quand tu veux. Accepter est une condition pour participer au test.</p></details>
 <button class="btn wide" id="consok" style="margin-top:20px;min-height:56px;font-size:18px">J’accepte</button></div>`;
- document.body.appendChild(o);$('#consok').onclick=()=>{st.cons=dk();save();o.remove();usePing()}}
+ document.body.appendChild(o);$('#consok').onclick=()=>{st.cons=dk();save();o.remove();usePing();vidShow()}}
+/* vidéo « Nouveau : le réseau social » : à regarder une fois, à la première ouverture après la mise à jour (st.vidAmis).
+   Ne touche à aucune autre donnée. Si la vidéo ne charge pas (pas de réseau), on peut continuer et elle revient la fois suivante. */
+const VID_AMIS='video/nouveau-amis.mp4';
+function vidShow(){if(inFrame||!st.onb||!st.cons||st.blk||st.vidAmis||$('#vid')||$('#cons'))return;const o=document.createElement('div');o.id='vid';
+ o.style.cssText='position:fixed;inset:0;z-index:65;background:#000;display:grid;place-items:center;text-align:center';
+ o.innerHTML=`<video id="vidv" src="${VID_AMIS}" playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none"></video>
+<div id="vidi" style="position:relative;padding:24px;max-width:420px"><div style="font-size:64px">👥</div><h1 style="margin:14px 0 8px">Nouveau sur Primus</h1><p class="mute">Une vidéo de 20 secondes.</p>
+<p style="margin:26px 0 8px;font-size:22px;font-weight:700">🔊 Mets le son</p><button class="btn wide" id="vidgo" style="min-height:60px;font-size:20px">▶️ Lancer</button><p id="vide" class="mute sm" style="margin-top:12px"></p></div>
+<div id="vidf" style="position:relative;padding:24px;max-width:420px;display:none"><h1 style="margin:0 0 10px">Tes amis t’attendent 👥</h1><p class="mute">Crée ton profil dans l’onglet Amis. C’est facultatif.</p><button class="btn wide" id="vidok" style="margin-top:20px;min-height:56px">Découvrir l’onglet Amis</button><button class="btn ghost wide" id="vidno" style="margin-top:8px">Plus tard</button></div>`;
+ document.body.appendChild(o);const v=$('#vidv');
+ const end=()=>{v.style.display='none';$('#vidi').style.display='none';$('#vidf').style.display='';st.vidAmis=dk();save()};
+ const fail=()=>{$('#vide').innerHTML='La vidéo ne se charge pas (réseau ?). <button class="btn ghost sm" id="vidskip" style="margin-left:6px">Continuer</button>';const k=$('#vidskip');if(k)k.onclick=()=>o.remove()};
+ v.addEventListener('ended',end);v.addEventListener('error',fail);
+ $('#vidgo').onclick=()=>{v.muted=false;v.style.display='block';$('#vidi').style.display='none';const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{v.style.display='none';$('#vidi').style.display='';fail()})};
+ $('#vidok').onclick=()=>{o.remove();if(sv)closeSheet();tab='amis';render();scrollTo(0,0)};$('#vidno').onclick=()=>o.remove()}
 /* blocage décidé par Darius : l'appli s'arrête, les données restent dans le téléphone */
 function blkShow(){let o=$('#blk');if(!st.blk){if(o)o.remove();return}if(o)return;o=document.createElement('div');o.id='blk';
  o.style.cssText='position:fixed;inset:0;z-index:70;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px';
@@ -2755,8 +2770,8 @@ ${pil.length?`<div class="spil">${pil.map(([p,v])=>`<span class="${v>=60?'on':''
 <div class="boss ${left?'':'won'}"><span class="be">${B.e}</span><div style="flex:1"><b>${esc(B.name)}</b><small class="mute">Boss de la semaine · ${left?`${left} PV sur ${B.hp}`:'battu !'}</small><div class="bar"><i style="width:${Math.round(left/B.hp*100)}%"></i></div></div></div>
 <p class="sm" style="margin:6px 0 10px">${left?`Chaque journée validée d’un membre lui retire 1 PV. Battez-le avant dimanche minuit !`:'🏆 Bravo l’équipe, le boss est battu ! Un nouveau arrive lundi.'}</p>
 <ol class="sgr">${(g.members||[]).map((m,i)=>`<li class="${m.me?'me':''}"><em>${i+1}</em>${socAv(m,30)}<span>${socNm(m)}${m.ok?' ✓':''}</span><b>${m.week} j</b></li>`).join('')}</ol>
-${L&&L.dmg>0?`<p class="mute sm" style="margin-top:8px">Semaine dernière : ${esc(L.name)} ${L.dmg>=L.hp?'battu ✓':`s’est échappé (${L.dmg}/${L.hp})`}</p>`:''}
-${(()=>{const ids=new Set((g.members||[]).map(m=>m.id)),fr=F.filter(f=>!ids.has(f.id));return `<details class="smore" data-keep="sgi${g.id}" style="margin-top:12px"><summary class="btn ghost wide sm">＋ Ajouter un ami au groupe</summary><div style="margin-top:8px">${fr.length?fr.map(f=>`<div class="row" style="margin-top:6px"><span style="display:flex;gap:8px;align-items:center">${socAv(f,28)}${socNm(f)}</span><button class="btn ghost sm" data-act="socGInv" data-g="${g.id}" data-id="${f.id}">Inviter</button></div>`).join(''):'<p class="mute sm">Tous tes amis sont déjà dans le groupe. Tu peux aussi partager le code ci-dessous.</p>'}</div></details>`})()}
+${L&&L.dmg>0?`<p class="mute sm" style="margin-top:8px">Semaine dernière : ${esc(L.name)} ${L.dmg>=L.hp?'battu ✓':`a gagné (${L.dmg}/${L.hp})`}</p>`:''}
+${(()=>{const ids=new Set((g.members||[]).map(m=>m.id)),fr=F.filter(f=>!ids.has(f.id));return `<details class="smore" data-keep="sgi${g.id}" style="margin-top:12px"><summary class="btn ghost wide sm">Ajouter un ami au groupe</summary><div style="margin-top:8px">${fr.length?fr.map(f=>`<div class="row" style="margin-top:6px"><span style="display:flex;gap:8px;align-items:center">${socAv(f,28)}${socNm(f)}</span><button class="btn ghost sm" data-act="socGInv" data-g="${g.id}" data-id="${f.id}">Inviter</button></div>`).join(''):'<p class="mute sm">Tous tes amis sont déjà dans le groupe. Tu peux aussi partager le code ci-dessous.</p>'}</div></details>`})()}
 <div class="row" style="margin-top:10px;gap:8px"><span class="sm">Code : <b class="scode">${esc(g.code)}</b></span><span style="display:flex;gap:6px"><button class="btn ghost sm" data-act="socGShare" data-c="${esc(g.code)}" data-n="${esc(g.name)}">Partager</button><button class="btn ghost sm" data-act="socGLeave" data-id="${g.id}">Quitter</button></span></div></section>`}
  h+=`<section class="card"><p class="sm" style="margin:0 0 8px">${(D.groups||[]).length?'Un autre groupe ?':'Crée un groupe avec tes amis (coloc, équipe, potes de fac) et battez le boss de la semaine ensemble.'}</p><div class="row" style="gap:8px"><input id="socGN" placeholder="Nom du groupe" maxlength="30" value="${esc(socV.socGN)}" style="flex:1"><button class="btn sm" data-act="socGNew">Créer</button></div><div class="row" style="gap:8px;margin-top:8px"><input id="socGC" placeholder="Code reçu" maxlength="6" autocapitalize="characters" autocorrect="off" value="${esc(socV.socGC)}" style="flex:1"><button class="btn ghost sm" data-act="socGJoin">Rejoindre</button></div></section>`;
  const sh=me.share!==0,sp=!!me.spi;

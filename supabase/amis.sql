@@ -87,6 +87,14 @@ create table if not exists public.soc_members (
   primary key (gid, uid)
 );
 
+create table if not exists public.soc_ginv (          -- invitations dans un groupe, envoyées dans Primus
+  gid uuid not null references public.soc_groups(id) on delete cascade,
+  uid uuid not null references public.soc_users(id) on delete cascade,
+  by  uuid references public.soc_users(id) on delete cascade,
+  at  timestamptz not null default now(),
+  primary key (gid, uid)
+);
+
 -- Personne ne lit ni ne modifie ces tables directement depuis l'appli.
 alter table public.soc_users   enable row level security;
 alter table public.soc_days    enable row level security;
@@ -96,8 +104,9 @@ alter table public.soc_nudges  enable row level security;
 alter table public.soc_push    enable row level security;
 alter table public.soc_groups  enable row level security;
 alter table public.soc_members enable row level security;
+alter table public.soc_ginv    enable row level security;
 revoke all on public.soc_users, public.soc_days, public.soc_links, public.soc_reacts, public.soc_nudges,
-              public.soc_push, public.soc_groups, public.soc_members from anon, authenticated;
+              public.soc_push, public.soc_groups, public.soc_members, public.soc_ginv from anon, authenticated;
 
 -- ---------- outils internes ----------
 create or replace function public.soc_today() returns date
@@ -231,6 +240,8 @@ begin
   delete from soc_reacts where day < today - 7;
   delete from soc_nudges where day < today - 7;
   delete from soc_push where at < now() - interval '1 day';
+  delete from soc_users where last_seen < now() - interval '90 days';  -- profils abandonnés depuis 3 mois : le pseudo redevient libre
+  delete from soc_groups g where not exists (select 1 from soc_members m where m.gid = g.id);
 
   select jsonb_build_object(
     'me', jsonb_build_object('id', u.id, 'h', u.handle, 'share', u.share, 'spi', u.spi),
@@ -258,6 +269,10 @@ begin
       select jsonb_agg(jsonb_build_object('name', s.name, 'h', s.handle) order by n.at)
       from soc_nudges n join soc_users s on s.id = n.src
       where n.dst = me and n.day = today and soc_friends(me, n.src)), '[]'::jsonb),
+    'ginv', coalesce((
+      select jsonb_agg(jsonb_build_object('id', g.id, 'name', g.name, 'by', coalesce(nullif(s.name, ''), '@' || s.handle)) order by i.at)
+      from soc_ginv i join soc_groups g on g.id = i.gid left join soc_users s on s.id = i.by
+      where i.uid = me), '[]'::jsonb),
     'groups', coalesce((
       select jsonb_agg(jsonb_build_object(
                'id', g.id, 'name', g.name, 'code', g.code, 'owner', g.owner = me,
@@ -395,6 +410,64 @@ begin
   delete from soc_groups where id = g and not exists (select 1 from soc_members where gid = g);
 end $$;
 
+-- Inviter un ami dans un de ses groupes (il accepte dans Primus). Renvoie 'ok', 'deja', 'plein' ou 'non'.
+create or replace function public.soc_group_invite(k text, g uuid, o uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare me uuid := soc_me(k);
+begin
+  if not exists (select 1 from soc_members where gid = g and uid = me) or not soc_friends(me, o) then return 'non'; end if;
+  if exists (select 1 from soc_members where gid = g and uid = o) then return 'deja'; end if;
+  if (select count(*) from soc_members where gid = g) >= 10 then return 'plein'; end if;
+  insert into soc_ginv (gid, uid, by) values (g, o, me) on conflict (gid, uid) do nothing;
+  return 'ok';
+end $$;
+
+-- Répondre à une invitation dans un groupe. Renvoie 'ok', 'non' (refusée ou disparue), 'trop' ou 'plein'.
+create or replace function public.soc_ginv_answer(k text, g uuid, yes boolean) returns text
+language plpgsql security definer set search_path = public as $$
+declare me uuid := soc_me(k);
+begin
+  if not exists (select 1 from soc_ginv where gid = g and uid = me) then return 'non'; end if;
+  delete from soc_ginv where gid = g and uid = me;
+  if not yes then return 'non'; end if;
+  if exists (select 1 from soc_members where gid = g and uid = me) then return 'ok'; end if;
+  if (select count(*) from soc_members where uid = me) >= 5 then return 'trop'; end if;
+  if (select count(*) from soc_members where gid = g) >= 10 then return 'plein'; end if;
+  insert into soc_members (gid, uid) values (g, me);
+  return 'ok';
+end $$;
+
+-- Changer de pseudo (amis et groupes gardés). Renvoie 'ok', 'pris' ou 'invalide'.
+create or replace function public.soc_rename(k text, h text) returns text
+language plpgsql security definer set search_path = public as $$
+declare me uuid := soc_me(k);
+begin
+  h := lower(ltrim(trim(coalesce(h,'')), '@'));
+  if h !~ '^[a-z0-9_.]{3,20}$' then return 'invalide'; end if;
+  if exists (select 1 from soc_users where handle = h and id <> me) then return 'pris'; end if;
+  update soc_users set handle = h where id = me;
+  return 'ok';
+exception when unique_violation then return 'pris';
+end $$;
+
+-- Pour la page admin de Darius (connecté) : la liste des profils, et supprimer un profil (pseudo choquant…).
+create or replace function public.soc_admin_list() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.primus_is_admin() then raise exception 'interdit'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', u.id, 'h', u.handle, 'name', u.name, 'seen', u.last_seen, 'created', u.created_at,
+    'friends', (select count(*) from soc_links l where l.src = u.id and l.st = 'ok'),
+    'groups', (select count(*) from soc_members m where m.uid = u.id)) order by u.last_seen desc) from soc_users u), '[]'::jsonb);
+end $$;
+
+create or replace function public.soc_admin_delete(id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.primus_is_admin() then raise exception 'interdit'; end if;
+  delete from soc_users where soc_users.id = soc_admin_delete.id;
+  delete from soc_groups g where not exists (select 1 from soc_members m where m.gid = g.id);
+end $$;
+
 -- Supprimer son profil : tout est effacé ici, définitivement (amis, réactions, groupes, jours).
 create or replace function public.soc_delete(k text) returns void
 language plpgsql security definer set search_path = public as $$
@@ -410,10 +483,13 @@ revoke all on function public.soc_today(), public.soc_me(text), public.soc_frien
 revoke all on function public.soc_join(jsonb), public.soc_sync(text, jsonb), public.soc_ask(text, text),
   public.soc_answer(text, uuid, boolean), public.soc_unfriend(text, uuid, boolean), public.soc_react(text, uuid, text),
   public.soc_nudge(text, uuid), public.soc_group_new(text, text), public.soc_group_join(text, text),
-  public.soc_group_leave(text, uuid), public.soc_delete(text) from public;
+  public.soc_group_leave(text, uuid), public.soc_delete(text), public.soc_group_invite(text, uuid, uuid),
+  public.soc_ginv_answer(text, uuid, boolean), public.soc_rename(text, text), public.soc_admin_list(), public.soc_admin_delete(uuid) from public;
 grant execute on function public.soc_join(jsonb), public.soc_sync(text, jsonb), public.soc_ask(text, text),
   public.soc_answer(text, uuid, boolean), public.soc_unfriend(text, uuid, boolean), public.soc_react(text, uuid, text),
   public.soc_nudge(text, uuid), public.soc_group_new(text, text), public.soc_group_join(text, text),
-  public.soc_group_leave(text, uuid), public.soc_delete(text) to anon, authenticated;
+  public.soc_group_leave(text, uuid), public.soc_delete(text), public.soc_group_invite(text, uuid, uuid),
+  public.soc_ginv_answer(text, uuid, boolean), public.soc_rename(text, text) to anon, authenticated;
+grant execute on function public.soc_admin_list(), public.soc_admin_delete(uuid) to authenticated;
 grant select, delete on public.soc_push to service_role;
 grant usage, select on sequence public.soc_push_id_seq to service_role;

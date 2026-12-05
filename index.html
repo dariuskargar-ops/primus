@@ -2688,10 +2688,10 @@ function blkShow(){let o=$('#blk');if(!st.blk){if(o)o.remove();return}if(o)retur
    Envoyé seulement si on a créé un profil : pseudo, prénom, avatar, série, note du jour et note de chaque pilier (14 derniers jours).
    Jamais les montants d'argent ni le cycle ; la spiritualité seulement si on l'active. Ce bloc ajoute st.soc et st.socL, sans toucher au reste. */
 let socD=null,socErr='',socBusy=false,socAt=0,socDel=0,socLv=0,socAge=false,socPend='';
-const socV={socH:'',socAdd:'',socGN:'',socGC:''};
+const socV={socH:'',socAdd:'',socGN:'',socGC:'',socRn:''};
 const SOC_E=['🔥','👏','💪','❤️'];
 const SOC_PRIV='Tes amis et les membres de tes groupes voient ton prénom, ton pseudo, ton avatar, ta série, ta note du jour et la note de chaque pilier. Jamais tes montants d’argent, ton cycle, tes notes perso ni tes livres. La spiritualité reste cachée, sauf si tu l’actives. Pas d’e-mail ni de mot de passe : ton profil est lié à ce téléphone et à ta sauvegarde Primus. Tu peux le supprimer quand tu veux.';
-Object.assign(FN,{socJoin:'Amis : profil créé',socAdd:'Amis : ajout',socReact:'Amis : réaction',socNudge:'Amis : rappelle-lui',socGNew:'Défi d’équipe créé',socGJoin:'Défi d’équipe rejoint'});
+Object.assign(FN,{socGInv:'Défi d’équipe : ami invité',socJoin:'Amis : profil créé',socAdd:'Amis : ajout',socReact:'Amis : réaction',socNudge:'Amis : rappelle-lui',socGNew:'Défi d’équipe créé',socGJoin:'Défi d’équipe rejoint'});
 const socOn=()=>!!(st.soc&&st.soc.key&&!st.soc.gone);
 const socMeOk=()=>{try{return score(dk())>=60}catch(e){return false}};
 function socKey(){const a=new Uint8Array(24);crypto.getRandomValues(a);return Array.from(a,x=>x.toString(16).padStart(2,'0')).join('')}
@@ -2705,7 +2705,7 @@ function socDays(){const t=dk(),out=[],spi=!!(st.soc&&st.soc.spi);
 async function socSync(force){if(!socOn()||socBusy||inFrame||navigator.onLine===false)return;if(!force&&Date.now()-socAt<20000)return;
  socBusy=true;socAt=Date.now();let k=0;try{k=streak()}catch(e){}
  const body={k:st.soc.key,p:{name:st.user.f||'',av:st.av||null,share:st.soc.share!==0,spi:!!st.soc.spi,streak:k,ep:(st.notif&&st.notif.on&&st.notif.ep)||'',days:socDays()}};
- try{socD=await socRpc('soc_sync',body);socErr=''}catch(e){socErr=String(e&&e.message||e)}
+ try{socD=await socRpc('soc_sync',body);socErr='';if(socD&&socD.me&&socD.me.h&&st.soc&&st.soc.h!==socD.me.h){st.soc.h=socD.me.h;save()}}catch(e){socErr=String(e&&e.message||e)}
  socBusy=false;socRender()}
 function socRender(){if(sv||(tab!=='amis'&&tab!=='today'))return;const a=document.activeElement;if(a&&/^soc/.test(a.id||''))return;render()}
 function socAv(o,sz){const a=o&&o.av;if(a&&a.f&&AVS[a.f])return avSVG(a.f,+a.c||0,o.n>=80?'feu':'ok',sz);
@@ -2737,6 +2737,7 @@ V.amis=()=>{setTimeout(()=>socSync(),0);
  for(const n of D.nudges||[])h+=`<section class="card socn">👋 <b>${socNm(n)}</b> pense à toi${socMeOk()?' : ta journée est validée ✓':' : valide ta journée !'}</section>`;
  if((D.got||[]).length){const by={};for(const g of D.got){(by[g.h]||(by[g.h]={o:g,e:[]})).e.push(g.e)}h+=`<section class="card socn">${Object.values(by).map(x=>`<div><b>${socNm(x.o)}</b> t’encourage ${x.e.join(' ')}</div>`).join('')}</section>`}
  for(const a of D.asks_in||[])h+=`<section class="card"><div class="sfh">${socAv(a,40)}<div><b>${socNm(a)}</b><span class="mute sm">@${esc(a.h)} veut être ton ami</span></div></div><div class="acts" style="margin-top:10px"><button class="btn sm" data-act="socYes" data-id="${a.id}">Accepter</button><button class="btn ghost sm" data-act="socNo" data-id="${a.id}">Refuser</button></div></section>`;
+ for(const g of D.ginv||[])h+=`<section class="card socn"><p style="margin:0">👾 <b>${esc(g.by)}</b> t’invite dans le groupe <b>« ${esc(g.name)} »</b></p><div class="acts" style="margin-top:10px"><button class="btn sm" data-act="socGiYes" data-id="${g.id}">Rejoindre</button><button class="btn ghost sm" data-act="socGiNo" data-id="${g.id}">Non merci</button></div></section>`;
  const F=D.friends||[],mok=socMeOk();
  h+=`<h3 class="sech">Mes amis</h3>`;
  if(!F.length)h+=`<section class="card"><p class="mute sm">Pas encore d’amis. Partage ton pseudo <b>@${esc(me.h)}</b>, ou ajoute le leur ci-dessus.</p></section>`;
@@ -2755,11 +2756,13 @@ ${pil.length?`<div class="spil">${pil.map(([p,v])=>`<span class="${v>=60?'on':''
 <p class="sm" style="margin:6px 0 10px">${left?`Chaque journée validée d’un membre lui retire 1 PV. Battez-le avant dimanche minuit !`:'🏆 Bravo l’équipe, le boss est battu ! Un nouveau arrive lundi.'}</p>
 <ol class="sgr">${(g.members||[]).map((m,i)=>`<li class="${m.me?'me':''}"><em>${i+1}</em>${socAv(m,30)}<span>${socNm(m)}${m.ok?' ✓':''}</span><b>${m.week} j</b></li>`).join('')}</ol>
 ${L&&L.dmg>0?`<p class="mute sm" style="margin-top:8px">Semaine dernière : ${esc(L.name)} ${L.dmg>=L.hp?'battu ✓':`s’est échappé (${L.dmg}/${L.hp})`}</p>`:''}
-<div class="row" style="margin-top:10px;gap:8px"><span class="sm">Code : <b class="scode">${esc(g.code)}</b></span><span style="display:flex;gap:6px"><button class="btn ghost sm" data-act="socGShare" data-c="${esc(g.code)}" data-n="${esc(g.name)}">Inviter</button><button class="btn ghost sm" data-act="socGLeave" data-id="${g.id}">Quitter</button></span></div></section>`}
+${(()=>{const ids=new Set((g.members||[]).map(m=>m.id)),fr=F.filter(f=>!ids.has(f.id));return `<details class="smore" data-keep="sgi${g.id}" style="margin-top:12px"><summary class="btn ghost wide sm">＋ Ajouter un ami au groupe</summary><div style="margin-top:8px">${fr.length?fr.map(f=>`<div class="row" style="margin-top:6px"><span style="display:flex;gap:8px;align-items:center">${socAv(f,28)}${socNm(f)}</span><button class="btn ghost sm" data-act="socGInv" data-g="${g.id}" data-id="${f.id}">Inviter</button></div>`).join(''):'<p class="mute sm">Tous tes amis sont déjà dans le groupe. Tu peux aussi partager le code ci-dessous.</p>'}</div></details>`})()}
+<div class="row" style="margin-top:10px;gap:8px"><span class="sm">Code : <b class="scode">${esc(g.code)}</b></span><span style="display:flex;gap:6px"><button class="btn ghost sm" data-act="socGShare" data-c="${esc(g.code)}" data-n="${esc(g.name)}">Partager</button><button class="btn ghost sm" data-act="socGLeave" data-id="${g.id}">Quitter</button></span></div></section>`}
  h+=`<section class="card"><p class="sm" style="margin:0 0 8px">${(D.groups||[]).length?'Un autre groupe ?':'Crée un groupe avec tes amis (coloc, équipe, potes de fac) et battez le boss de la semaine ensemble.'}</p><div class="row" style="gap:8px"><input id="socGN" placeholder="Nom du groupe" maxlength="30" value="${esc(socV.socGN)}" style="flex:1"><button class="btn sm" data-act="socGNew">Créer</button></div><div class="row" style="gap:8px;margin-top:8px"><input id="socGC" placeholder="Code reçu" maxlength="6" autocapitalize="characters" autocorrect="off" value="${esc(socV.socGC)}" style="flex:1"><button class="btn ghost sm" data-act="socGJoin">Rejoindre</button></div></section>`;
  const sh=me.share!==0,sp=!!me.spi;
  h+=`<details class="card" data-keep="socset"><summary><b>Mon profil et ma vie privée</b></summary><p class="sm" style="margin:10px 0 6px">Montrer ma note et mes piliers</p><div class="chips"><button class="chip ${sh?'on':''}" data-act="socSet" data-k="share" data-v="1">Oui</button><button class="chip ${sh?'':'on'}" data-act="socSet" data-k="share" data-v="0">Non, juste validé ou pas</button></div>
 ${st.pillars.includes('spiritualite')?`<p class="sm" style="margin:10px 0 6px">Montrer ma spiritualité</p><div class="chips"><button class="chip ${sp?'on':''}" data-act="socSet" data-k="spi" data-v="1">Oui</button><button class="chip ${sp?'':'on'}" data-act="socSet" data-k="spi" data-v="0">Non</button></div>`:''}
+<p class="sm" style="margin:14px 0 6px">Changer mon pseudo</p><div class="row" style="gap:8px"><input id="socRn" placeholder="@${esc(me.h)}" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="21" value="${esc(socV.socRn)}" style="flex:1"><button class="btn ghost sm" data-act="socRn">Changer</button></div><p class="mute sm" style="margin-top:4px">Tes amis et tes groupes restent.</p>
 <p class="mute sm" style="margin-top:10px">${SOC_PRIV}</p><button class="btn danger wide sm" data-act="socDel" style="margin-top:12px">Supprimer mon profil</button><p class="mute sm" style="margin-top:6px">Efface ton profil, tes amis et tes groupes du serveur. Tes données Primus restent dans ton téléphone.</p></details>`;
  return h};
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id in socV)socV[t.id]=t.value});
@@ -2789,6 +2792,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
   await run('soc_group_new',{k:K(),nm:n},r=>{if(/^[A-Z0-9]{6}$/.test(r||'')){socV.socGN='';toast('Groupe créé ✓ Invite tes amis avec le code '+r)}else toast(r==='trop'?'5 groupes au maximum':'Ça n’a pas marché')});break}
  case 'socGJoin':{const c=(socV.socGC||'').trim().toUpperCase();if(c.length!==6){toast('Le code fait 6 caractères');break}
   await run('soc_group_join',{k:K(),c},r=>{const m={ok:'Bienvenue dans le groupe ✓',introuvable:'Aucun groupe avec ce code',trop:'5 groupes au maximum',plein:'Ce groupe est complet (10 membres)'};toast(m[r]||'Ça n’a pas marché');if(r==='ok')socV.socGC=''});break}
+ case 'socGiYes':case 'socGiNo':await run('soc_ginv_answer',{k:K(),g:D.id,yes:a==='socGiYes'},r=>{if(a==='socGiYes'){const m={ok:'Bienvenue dans le groupe ✓',trop:'5 groupes au maximum',plein:'Ce groupe est complet (10 membres)',non:'Cette invitation n’existe plus'};toast(m[r]||'Ça n’a pas marché')}});break;
+ case 'socGInv':await run('soc_group_invite',{k:K(),g:D.g,o:D.id},r=>{const m={ok:'Invitation envoyée ✓',deja:'Déjà dans le groupe',plein:'Le groupe est complet (10 membres)',non:'Ça n’a pas marché'};toast(m[r]||'Ça n’a pas marché');if(r==='ok')b.textContent='Invité ✓'});break;
+ case 'socRn':{const h=(socV.socRn||'').trim().toLowerCase().replace(/^@/,'');if(!/^[a-z0-9_.]{3,20}$/.test(h)){toast('Pseudo : 3 à 20 lettres ou chiffres, sans espace ni accent');break}
+  await run('soc_rename',{k:K(),h},r=>{if(r==='ok'){st.soc.h=h;socV.socRn='';save();render();toast('Ton pseudo est maintenant @'+h)}else toast(r==='pris'?'Ce pseudo est déjà pris':'Pseudo non valable')});break}
  case 'socGShare':socShare(`Rejoins mon groupe « ${D.n} » sur Primus pour battre le boss de la semaine 👾 Onglet Amis > code ${D.c}`);break;
  case 'socGLeave':if(Date.now()-socLv>4000){socLv=Date.now();b.textContent='Sûr ? Touche encore';break}socLv=0;await run('soc_group_leave',{k:K(),g:D.id},()=>toast('Tu as quitté le groupe'));break;
  case 'socSet':if(!st.soc)break;st.soc[D.k]=+D.v;save();render();socAt=0;socSync(true);break;

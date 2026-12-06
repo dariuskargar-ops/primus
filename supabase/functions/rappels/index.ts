@@ -73,7 +73,24 @@ Deno.serve(async () => {
       else console.error("Envoi raté :", code || String(e));
     }
   }
-  const res = { abonnes: rows?.length || 0, envoyes: sent, expires: gone };
+  // Réseau social : les « rappelle-lui » des amis (table soc_push, remplie par supabase/amis.sql).
+  // Si le SQL du réseau social n'est pas encore collé, la table n'existe pas : on passe sans rien casser.
+  let amis = 0;
+  const { data: q, error: qe } = await sb.from("soc_push").select("*").order("id").limit(50);
+  if (!qe) {
+    for (const m of (q || []) as { id: number; ep: string; title: string; body: string }[]) {
+      const sub = (rows || []).find((r: Row) => r.endpoint === m.ep) as Row | undefined;
+      if (sub) {
+        try {
+          await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+            JSON.stringify({ title: m.title, body: m.body, tag: "primus-ami" }), { TTL: 3 * 3600, urgency: "normal" });
+          amis++;
+        } catch (e) { console.error("Envoi ami raté :", (e as { statusCode?: number }).statusCode || String(e)); }
+      }
+      await sb.from("soc_push").delete().eq("id", m.id);
+    }
+  }
+  const res = { abonnes: rows?.length || 0, envoyes: sent, expires: gone, amis };
   console.log(JSON.stringify(res));
   return out(200, res);
 });

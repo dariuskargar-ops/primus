@@ -6,7 +6,8 @@ self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('primus-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const isPage=(r,u)=>r.mode==='navigate'||u.pathname.endsWith('/')||u.pathname.endsWith('/index.html');
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
- if(u.pathname.endsWith('/admin.html'))return; // tableau de bord de Darius : jamais gardé en copie, jamais mélangé avec l'appli
+ if(u.pathname.endsWith('/admin.html'))return;
+ if(u.pathname.endsWith('.mp4'))return; // vidéos : toujours depuis le site (lecture par morceaux), jamais gardées en copie // tableau de bord de Darius : jamais gardé en copie, jamais mélangé avec l'appli
  if(u.origin===self.location.origin){
   const page=isPage(r,u),key=page?PAGE:r;
   const net=fetch(r).then(res=>{if(res&&res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(key,cp))}return res});

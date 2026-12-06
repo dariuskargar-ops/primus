@@ -2716,7 +2716,7 @@ const VID_AMIS='video/nouveau-amis.mp4';
 function vidShow(){if(inFrame||!st.onb||!st.cons||st.blk||st.vidAmis||$('#vid')||$('#cons'))return;const o=document.createElement('div');o.id='vid';
  o.style.cssText='position:fixed;inset:0;z-index:65;background:#000;display:grid;place-items:center;text-align:center';
  o.innerHTML=`<video id="vidv" src="${VID_AMIS}" playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none"></video>
-<div id="vidi" style="position:relative;padding:24px;max-width:420px"><div style="font-size:64px">👥</div><h1 style="margin:14px 0 8px">Nouveau sur Primus</h1><p class="mute">Une vidéo de 20 secondes.</p>
+<div id="vidi" style="position:relative;padding:24px;max-width:420px"><div style="font-size:64px">👥</div><h1 style="margin:14px 0 8px">Nouveau sur Primus</h1><p class="mute">Une annonce de Darius, moins d’une minute.</p>
 <p style="margin:26px 0 8px;font-size:22px;font-weight:700">🔊 Mets le son</p><button class="btn wide" id="vidgo" style="min-height:60px;font-size:20px">▶️ Lancer</button><p id="vide" class="mute sm" style="margin-top:12px"></p></div>
 <div id="vidf" style="position:relative;padding:24px;max-width:420px;display:none"><h1 style="margin:0 0 10px">Tes amis t’attendent 👥</h1><p class="mute">Crée ton profil dans l’onglet Amis. C’est facultatif.</p><button class="btn wide" id="vidok" style="margin-top:20px;min-height:56px">Découvrir l’onglet Amis</button><button class="btn ghost wide" id="vidno" style="margin-top:8px">Plus tard</button></div>`;
  document.body.appendChild(o);const v=$('#vidv');

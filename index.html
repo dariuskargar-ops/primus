@@ -2808,19 +2808,20 @@ function vidShow(){if(st.vidAmis){vidSemShow();return}if(inFrame||!st.onb||!st.c
  v.addEventListener('ended',end);v.addEventListener('error',fail);
  $('#vidgo').onclick=()=>{v.muted=false;v.style.display='block';$('#vidi').style.display='none';const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{v.style.display='none';$('#vidi').style.display='';fail()})};
  $('#vidok').onclick=()=>{o.remove();if(sv)closeSheet();tab='amis';render();scrollTo(0,0)};$('#vidno').onclick=()=>o.remove()}
-/* vidéo « Ta semaine commence » (message de Darius aux testeurs) : à regarder une fois, du lundi 07/12 à 6 h au dimanche 13/12 (st.vidSem).
+/* vidéo « Ta semaine commence » (message de Darius aux testeurs) : OBLIGATOIRE, à regarder en entier une fois, du lundi 07/12 à 6 h (heure de Paris) au dimanche 13/12 (st.vidSem).
    Passe après la vidéo Amis. Ne touche à aucune autre donnée. Si la vidéo ne charge pas, on peut continuer et elle revient la fois suivante. */
 const VID_SEM='video/semaine.mp4',VID_SEM_A='2026-12-07',VID_SEM_B='2026-12-13';
-function vidSemShow(){if(inFrame||!st.onb||!st.cons||st.blk||st.vidSem||$('#vid')||$('#cons'))return;const n=new Date(),d=dk(n);if(d<VID_SEM_A||d>VID_SEM_B||(d===VID_SEM_A&&n.getHours()<6))return;
+function vidSemShow(){if(inFrame||!st.onb||!st.cons||st.blk||st.vidSem||$('#vid')||$('#cons'))return;let d,h;try{const q={};new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).forEach(x=>q[x.type]=x.value);d=q.year+'-'+q.month+'-'+q.day;h=+q.hour}catch(e){const n=new Date();d=dk(n);h=n.getHours()}if(d<VID_SEM_A||d>VID_SEM_B||(d===VID_SEM_A&&h<6))return;
  const o=document.createElement('div');o.id='vid';o.style.cssText='position:fixed;inset:0;z-index:65;background:#000;display:grid;place-items:center;text-align:center';
  o.innerHTML=`<video id="vidv" src="${VID_SEM}" playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none"></video>
 <div id="vidi" style="position:relative;padding:24px;max-width:420px"><div style="font-size:64px">🔥</div><h1 style="margin:14px 0 8px">Ta semaine commence</h1><p class="mute">Un message de Darius, 40 secondes.</p>
-<p style="margin:26px 0 8px;font-size:22px;font-weight:700">🔊 Mets le son</p><button class="btn wide" id="vidgo" style="min-height:60px;font-size:20px">▶️ Lancer</button><p id="vide" class="mute sm" style="margin-top:12px"></p></div>
+<div style="margin:26px 0 14px;padding:16px;border-radius:18px;background:rgba(255,211,107,.12);border:2px solid rgba(255,211,107,.5)"><p style="font-size:24px;font-weight:800">🔊 Mets le son AVANT d’appuyer sur Lancer</p><p class="mute sm" style="margin-top:6px">Monte le volume et enlève le mode silencieux. La vidéo se regarde en entier, puis tu retrouves Primus.</p></div><button class="btn wide" id="vidgo" style="min-height:60px;font-size:20px">▶️ Lancer</button><p id="vide" class="mute sm" style="margin-top:12px"></p></div>
 <div id="vidf" style="position:relative;padding:24px;max-width:420px;display:none"><h1 style="margin:0 0 10px">À toi de jouer 💪</h1><p class="mute">Commence par valider ta journée aujourd’hui.</p><button class="btn wide" id="vidok" style="margin-top:20px;min-height:56px">C’est parti</button></div>`;
  document.body.appendChild(o);const v=$('#vidv');
  const end=()=>{v.style.display='none';$('#vidi').style.display='none';$('#vidf').style.display='';st.vidSem=dk();save()};
  const fail=()=>{$('#vide').innerHTML='La vidéo ne se charge pas (réseau ?). <button class="btn ghost sm" id="vidskip" style="margin-left:6px">Continuer</button>';const k=$('#vidskip');if(k)k.onclick=()=>o.remove()};
  v.addEventListener('ended',end);v.addEventListener('error',fail);
+ v.addEventListener('pause',()=>{if(v.ended)return;v.style.display='none';$('#vidi').style.display='';$('#vidgo').textContent='▶️ Reprendre'});
  $('#vidgo').onclick=()=>{v.muted=false;v.style.display='block';$('#vidi').style.display='none';const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{v.style.display='none';$('#vidi').style.display='';fail()})};
  $('#vidok').onclick=()=>{o.remove();if(sv)closeSheet();tab='today';render();scrollTo(0,0)}}
 /* blocage décidé par Darius : l'appli s'arrête, les données restent dans le téléphone */

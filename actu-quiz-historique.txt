@@ -11,3 +11,5 @@
 2026-12-04 | Selon l'actu de la veille, à combien valait environ le bitcoin jeudi en début d'après-midi, à son plus bas en deux ans ? | 51 600 dollars
 2026-12-05 | Selon l'actu de la veille, quelle croissance l'OCDE prévoit-elle pour la France en 2026 ? | 0,2 %
 2026-12-05 | Selon l'actu de la veille, sur quelle épreuve Léon Marchand a-t-il battu le record du monde à Pékin ? | 200 m nage libre
+2026-12-06 | Selon l'actu de la veille, combien de personnes sont concernées par la fuite de données du CHU de Bordeaux, piratage constaté le 23 novembre ? | Près de 4 millions
+2026-12-06 | Selon l'actu de la veille, qui a battu Israel Adesanya par décision unanime à l'UFC Riyad le 5 décembre ? | Roman Kopylov

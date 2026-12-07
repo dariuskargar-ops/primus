@@ -2911,7 +2911,7 @@ function defiHome(){const d=dk();if(!st.onb||d<DEFI_A||d>DEFI_B)return '';const 
  const dots=D.map((x,i)=>{let ok=false;try{ok=x<=d&&x>=st.start&&score(x)>=60}catch(e){}if(ok)n++;return `<span class="${ok?'on':''} ${x===d?'td':''} ${x>d?'fut':''}">${'LMMJVSD'[i]}</span>`}).join('');
  return `<details class="card defi" data-keep="defi"><summary><span class="dt">🏆 <b>Défi de la semaine</b> · 5 € à gagner</span><span class="dd">${dots}</span><span class="sm mute">Toi : <b>${n}</b> journée${n>1?'s':''} validée${n>1?'s':''} sur 7</span></summary><p class="sm">5 € pour celui ou celle qui valide le plus de journées du lundi 7 au dimanche 13 décembre. En cas d’égalité, le meilleur total de points gagne.</p><p class="sm mute">Une journée validée = 60 points ou plus.</p></details>`}
 /* petit rappel : ajoute tes proches (masquable 3 jours) */
-const SOC_INV=['Ajoute tes proches pour vous tirer vers le haut','À plusieurs, on tient plus longtemps : invite un proche','Un pote, un frère, une coloc ? Motivez-vous ensemble'];
+const SOC_INV=['Ajoute tes proches pour vous tirer vers le haut','À plusieurs, on tient plus longtemps : invite tes proches','Ami, rival, partenaire, qui tu veux : motivez-vous ensemble'];
 function socInvRow(){const d=dk();if(st.socInv&&dayDiff(st.socInv,d)<3)return '';const F=socOn()&&socD?(socD.friends||[]).length:0;if(F>=2)return '';const i=((dayDiff(DEFI_A,d)%3)+3)%3;
  return `<div class="sinv"><button data-act="tab" data-t="amis"><span>👥</span><span>${SOC_INV[i]}</span><i>›</i></button><button class="x" data-act="socInvNo" aria-label="Masquer">✕</button></div>`}
 function socHome(){if(inFrame||!st.onb)return '';

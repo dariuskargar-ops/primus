@@ -34,6 +34,7 @@ input{width:100%;font:inherit;font-size:17px;padding:12px;border-radius:12px;bor
 .blk{border-color:var(--bad)}.tag{color:var(--bad);font-weight:600;font-size:13px}
 details summary{cursor:pointer;color:var(--mute);font-size:13px;margin-top:10px}
 #msg{min-height:20px}
+.gp{display:flex;flex-wrap:wrap;gap:0}.ok{color:var(--ok)}.new{color:var(--acc);font-weight:600;font-size:12px;margin-left:6px}.feed{list-style:none;margin:0;padding:0}.feed li{padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;display:flex;justify-content:space-between;gap:10px}.feed li:last-child{border:0}.feed em{font-style:normal;color:var(--mute);font-size:12px;white-space:nowrap}.map svg{width:100%;height:auto;display:block}
 </style>
 </head>
 <body>
@@ -52,7 +53,7 @@ const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);if(m<1)return '
 const dlab=d=>new Date(d+'T12:00:00Z').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',timeZone:'UTC'});
 let ses=null;try{ses=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
 const keep=()=>{try{ses?localStorage.setItem(LS,JSON.stringify(ses)):localStorage.removeItem(LS)}catch(e){}};
-let users=[],days=[],soc=null,per=7,open=new Set(),arm='',email='',loadedAt=0,timer=0;
+let users=[],days=[],soc=null,gr=null,per=7,open=new Set(),arm='',email='',loadedAt=0,timer=0;
 
 async function auth(path,body){const r=await fetch(SB+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
  let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.msg||j.error_description||j.message||('erreur '+r.status));return j}
@@ -75,7 +76,7 @@ async function boot(){if(!ses)return login(1);try{const ok=await api('rpc/primus
  await load();clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)load()},15000)}catch(e){if(e.message==='login')login(1,'Reconnecte-toi.');else app.innerHTML=`<h1>Primus admin</h1><div class="card"><p>Impossible de charger : ${esc(e.message)}</p><button class="btn" onclick="location.reload()">Réessayer</button></div>`}}
 function out(){ses=null;keep();login(1)}
 async function load(){try{const from=addD(pday(),-30);
- [users,days]=await Promise.all([api('primus_users?select=*'),api('primus_days?select=*&day=gte.'+from+'&order=day.asc')]);try{soc=await api('rpc/soc_admin_list',{method:'POST',body:'{}'})||[]}catch(e){if(e.message==='login')throw e;soc=null}loadedAt=Date.now();draw()}
+ [users,days]=await Promise.all([api('primus_users?select=*'),api('primus_days?select=*&day=gte.'+from+'&order=day.asc')]);try{soc=await api('rpc/soc_admin_list',{method:'POST',body:'{}'})||[]}catch(e){if(e.message==='login')throw e;soc=null}try{gr=await api('rpc/soc_admin_graph',{method:'POST',body:'{}'})}catch(e){if(e.message==='login')throw e;gr=null}loadedAt=Date.now();draw()}
  catch(e){if(e.message==='login')login(1,'Reconnecte-toi.')}}
 
 const online=u=>u.cur&&Date.now()-new Date(u.last_seen)<75000;
@@ -120,6 +121,7 @@ ${hist.map(x=>`<tr><td>${dlab(x.day)}</td><td>${dur(x.secs)}</td><td>${x.score!=
 <button class="btn ghost sm" data-fgt="${esc(u.dev)}">${arm==='f'+u.dev?'Sûr ? Ses stats seront supprimées':'Supprimer ses stats'}</button></div>
 <p class="mute sm" style="margin:8px 0 0">Bloquer ou supprimer ne touche jamais aux données dans son téléphone.</p></details></div>`});
  h+=`<h2 style="margin-top:22px">Réseau social</h2>`+(soc===null?`<div class="card mute sm">Pas encore activé (le SQL du réseau social n’est pas collé).</div>`:!soc.length?`<div class="card mute sm">Personne n’a encore créé de profil.</div>`:`<div class="card"><div class="tw"><table><tr><th>Pseudo</th><th>Prénom</th><th>Amis</th><th>Groupes</th><th>Vu</th><th></th></tr>${soc.map(x=>`<tr><td style="text-align:left">@${esc(x.h)}</td><td>${esc(x.name||'')}</td><td>${x.friends}</td><td>${x.groups}</td><td>${ago(x.seen)}</td><td><button class="btn ghost sm" data-sdel="${esc(x.id)}">${arm==='s'+x.id?'Sûr ? Supprimer':'Supprimer'}</button></td></tr>`).join('')}</table></div><p class="mute sm" style="margin:8px 0 0">Supprimer efface son profil, ses amis et ses groupes du serveur (pseudo choquant, abus…). Ses données Primus restent dans son téléphone. Les profils inutilisés depuis 3 mois s’effacent tout seuls.</p></div>`);
+ if(soc&&soc.length)h+=social();
  app.innerHTML=h;
  app.querySelectorAll('[data-sdel]').forEach(b=>b.onclick=async()=>{const id=b.dataset.sdel;if(arm!=='s'+id){arm='s'+id;draw();return}arm='';
   b.disabled=true;try{await api('rpc/soc_admin_delete',{method:'POST',body:JSON.stringify({id})});await load()}catch(e){alertMsg(e)}});
@@ -130,6 +132,36 @@ ${hist.map(x=>`<tr><td>${dlab(x.day)}</td><td>${dur(x.secs)}</td><td>${x.score!=
   b.disabled=true;try{await api('rpc/primus_block',{method:'POST',body:JSON.stringify({dev,b:v})});await load()}catch(e){alertMsg(e)}});
  app.querySelectorAll('[data-fgt]').forEach(b=>b.onclick=async()=>{const dev=b.dataset.fgt;if(arm!=='f'+dev){arm='f'+dev;draw();return}arm='';
   b.disabled=true;try{await api('rpc/primus_forget',{method:'POST',body:JSON.stringify({dev})});open.delete(dev);await load()}catch(e){alertMsg(e)}})}
+// Amis et groupes, en direct (rafraîchi toutes les 15 s comme le reste). Jamais : Argent, Spiritualité, cycle.
+function social(){if(!gr)return `<h2 style="margin-top:22px">Amis et groupes · en direct</h2><div class="card mute sm">Pas encore activé : colle le fichier supabase/admin-amis.sql dans Supabase (SQL Editor, puis Run).</div>`;
+ const U={};(gr.users||[]).forEach(u=>U[u.id]=u);const nm=id=>{const u=U[id];return u?esc(u.name||'@'+u.h):'?'},isNew=t=>Date.now()-new Date(t)<864e5,nw=t=>isNew(t)?'<span class="new">nouveau</span>':'';
+ const L=gr.links||[],A=gr.asks||[],G=gr.groups||[],D=gr.duels||[],us=[...(gr.users||[])].sort((a,b)=>(a.name||a.h).localeCompare(b.name||b.h,'fr'));
+ const fr={};L.forEach(l=>{(fr[l.a]=fr[l.a]||[]).push(l.b);(fr[l.b]=fr[l.b]||[]).push(l.a)});
+ const live=D.filter(d=>d.st==='ok');
+ let h=`<h2 style="margin-top:22px">Amis et groupes · en direct</h2>
+<div class="tiles"><div class="tile"><span class="mute sm">Amitiés</span><b>${L.length}</b></div><div class="tile"><span class="mute sm">Groupes</span><b>${G.length}</b></div>
+<div class="tile"><span class="mute sm">Demandes en attente</span><b>${A.length}</b></div><div class="tile"><span class="mute sm">Duels en cours</span><b>${live.length}</b></div></div>`;
+ // la carte : chaque rond est un profil (vert = journée validée aujourd'hui), chaque trait une amitié, pointillés = demande en attente
+ const n=us.length,W=600,H=n>8?460:380,cx=W/2,cy=H/2,R=Math.min(W,H)/2-60,P={};us.forEach((u,i)=>{const a=-Math.PI/2+i*2*Math.PI/Math.max(n,1);P[u.id]=[cx+(n>1?R*Math.cos(a):0),cy+(n>1?R*Math.sin(a):0)]});
+ const ln=(a,b,x)=>P[a]&&P[b]?`<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" ${x}/>`:'';
+ h+=`<div class="card map"><h2>Qui est ami avec qui</h2><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte des amitiés">
+${A.map(l=>ln(l.a,l.b,'stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 5" opacity=".6"')).join('')}${L.map(l=>ln(l.a,l.b,`stroke="${isNew(l.at)?'var(--acc)':'#55565e'}" stroke-width="2.5"`)).join('')}
+${us.map(u=>{const[x,y]=P[u.id],dx=x-cx,anc=Math.abs(dx)<20?'middle':dx>0?'start':'end',ty=Math.abs(dx)<20?(y<cy?y-20:y+30):y+5,tx=Math.abs(dx)<20?x:x+(dx>0?18:-18);
+ return `<circle cx="${x}" cy="${y}" r="13" fill="${u.ok?'var(--ok)':'var(--card)'}" stroke="${u.ok?'var(--ok)':'var(--mute)'}" stroke-width="2"><title>${nm(u.id)} · @${esc(u.h)} · ${(fr[u.id]||[]).length} ami(s)</title></circle><text x="${tx}" y="${ty}" text-anchor="${anc}" fill="var(--tx)" font-size="20">${nm(u.id)}</text>`}).join('')}</svg>
+<p class="mute sm" style="margin:6px 0 0"><span class="dot on"></span>journée validée aujourd’hui · trait = amis (violet si nouveau) · pointillés = demande en attente</p>
+<div class="tw" style="margin-top:10px"><table><tr><th>Profil</th><th style="text-align:left">Ses amis</th><th>Série</th><th>Note du jour</th></tr>
+${us.map(u=>`<tr><td>${nm(u.id)} <span class="mute">@${esc(u.h)}</span></td><td style="text-align:left;white-space:normal">${(fr[u.id]||[]).map(nm).join(', ')||'<span class="mute">aucun</span>'}</td><td>${u.streak?u.streak+' j':'–'}</td><td class="${u.ok?'ok':''}">${u.score!=null?u.score:'–'}</td></tr>`).join('')}</table></div></div>`;
+ // les groupes
+ h+=`<div class="card"><h2>Les groupes</h2>${G.length?G.map(g=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row"><h3>${esc(g.name)}${nw(g.at)}</h3><span class="mute sm">${g.members.length} membre${g.members.length>1?'s':''} · code ${esc(g.code)}</span></div>
+<p class="mute sm" style="margin:2px 0 0">Créé ${ago(g.at)} par ${g.owner?nm(g.owner):'un profil supprimé'} · ${g.wk} journée${g.wk>1?'s':''} validée${g.wk>1?'s':''} cette semaine</p>
+<div class="gp">${g.members.map(m=>{const u=U[m.id]||{};return `<span class="chip" style="${u.ok?'border-color:var(--ok);color:var(--tx)':''}">${u.ok?'✓ ':''}${nm(m.id)}${u.score!=null?' · '+u.score:''}</span>`}).join('')}${(g.inv||[]).map(id=>`<span class="chip" style="border-style:dashed">${nm(id)} · invité</span>`).join('')}</div></div>`).join(''):'<p class="mute sm">Aucun groupe pour l’instant.</p>'}</div>`;
+ // ce qui vient de se passer (7 derniers jours)
+ const ev=[];L.forEach(l=>ev.push([l.at,`${nm(l.a)} et ${nm(l.b)} sont devenus amis`]));A.forEach(l=>ev.push([l.at,`${nm(l.a)} a demandé ${nm(l.b)} en ami`]));
+ G.forEach(g=>{ev.push([g.at,`${g.owner?nm(g.owner):'Quelqu’un'} a créé le groupe « ${esc(g.name)} »`]);g.members.forEach(m=>{if(m.id!==g.owner)ev.push([m.at,`${nm(m.id)} a rejoint « ${esc(g.name)} »`])})});
+ D.forEach(d=>ev.push([d.at,d.st==='ok'?`Duel en cours : ${nm(d.a)} contre ${nm(d.b)}`:`${nm(d.a)} a défié ${nm(d.b)} en duel (pas encore accepté)`]));
+ const rec=ev.filter(e=>Date.now()-new Date(e[0])<7*864e5).sort((a,b)=>new Date(b[0])-new Date(a[0])).slice(0,25);
+ h+=`<div class="card"><h2>Ce qui vient de se passer</h2>${rec.length?`<ul class="feed">${rec.map(e=>`<li><span>${e[1]}</span><em>${ago(e[0])}</em></li>`).join('')}</ul>`:'<p class="mute sm">Rien ces 7 derniers jours.</p>'}</div>`;
+ return h}
 function alertMsg(e){if(e.message==='login')login(1,'Reconnecte-toi.');else{const p=document.createElement('p');p.className='sm';p.style.color='var(--bad)';p.textContent='Échec : '+e.message;app.prepend(p)}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ses&&users)load()});
 boot();

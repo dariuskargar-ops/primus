@@ -2808,7 +2808,9 @@ async function usePing(bye){if(inFrame||!st.onb||!st.cons||pinging)return;if(nav
  const d=dk(),u=st.use||(st.use={});for(const k in u)if(dayDiff(k,d)>14)delete u[k];
  const pil=st.pillars.filter(p=>!USE_SKIP.has(p));
  const days=Object.keys(u).filter(k=>k===d||(!u[k].ok&&dayDiff(k,d)<=7)).map(k=>{const x=u[k],t={},p={};
-  for(const j in x.t)t[j]=Math.round(x.t[j]);for(const q of pil){try{const v=pScore(q,k);if(v!==null&&v!==undefined)p[q]=Math.round(v)}catch(e){}}
+  /* piliers qui comptent vraiment ce jour-là (un changement de piliers compte le lendemain) */
+  let pk=pil;try{const sn=k<d&&st.snap&&st.snap[k];pk=(sn&&sn.p?Object.keys(sn.p):scored(k)).filter(q=>!USE_SKIP.has(q))}catch(e){}
+  for(const j in x.t)t[j]=Math.round(x.t[j]);for(const q of pk){try{const v=pScore(q,k);if(v!==null&&v!==undefined)p[q]=Math.round(v)}catch(e){}}
   let n=null;try{n=Math.round(score(k))}catch(e){}return {d:k,s:Math.round(x.s),n,p,t,a:x.a}});
  /* un pilier non envoyé (Spiritualité) apparaît seulement comme « Pilier privé » : ni son nom, ni sa note, ni son temps */
  const body={p:{dev:devId(),name:st.user.f||'',pillars:st.pillars.map(q=>USE_SKIP.has(q)?'prive':q),cur:bye?'':(USE_SKIP.has(tab)?'':tab),bye:bye?'1':'',days}};

@@ -117,6 +117,7 @@ ${us.map(u=>`<tr><td>${esc(u.name||'?')}</td>${wk.map(d=>{const x=dOf(u.dev,d);r
 <div class="row sm mute" style="margin-top:2px"><span>${dlab(wk[0])}</span><span>aujourd’hui</span></div>
 <details data-dev="${esc(u.dev)}" ${open.has(u.dev)?'open':''}><summary>Détail jour par jour</summary><div class="tw"><table><tr><th>Jour</th><th>Temps</th><th>Note</th><th>Piliers</th></tr>
 ${hist.map(x=>`<tr><td>${dlab(x.day)}</td><td>${dur(x.secs)}</td><td>${x.score!=null?x.score:'–'}</td><td style="text-align:left">${Object.entries(x.pil||{}).map(([k,v])=>esc(PN[k]||k)+' '+v).join(', ')||'–'}</td></tr>`).join('')||'<tr><td class="mute">Rien</td></tr>'}</table></div>
+<p class="mute sm" style="margin:6px 0 0">La note est la moyenne des piliers du jour${(u.pillars||[]).includes('prive')?', pilier privé compris (sa note n’est jamais envoyée)':''}. Un changement de piliers compte à partir du lendemain.</p>
 <div class="row" style="margin-top:12px;justify-content:flex-start"><button class="btn ${u.blocked?'':'danger'} sm" data-blk="${esc(u.dev)}" data-b="${u.blocked?0:1}">${u.blocked?'Débloquer':(arm==='b'+u.dev?'Sûr ? Game Over':'Bloquer (Game Over)')}</button>
 <button class="btn ghost sm" data-fgt="${esc(u.dev)}">${arm==='f'+u.dev?'Sûr ? Ses stats seront supprimées':'Supprimer ses stats'}</button></div>
 <p class="mute sm" style="margin:8px 0 0">Bloquer ou supprimer ne touche jamais aux données dans son téléphone.</p></details></div>`});

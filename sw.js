@@ -1,7 +1,7 @@
 /* Primus : garde une copie de l'appli pour l'ouvrir sans réseau.
    Les données des testeurs restent dans le navigateur (localStorage) : ce fichier n'y touche jamais.
    Avec du réseau, la page vient toujours du site (toujours la dernière version) ; sans réseau, ou si le réseau traîne, la copie gardée s'affiche. */
-const C='primus-v12',PAGE='./',FILES=['./','manifest.webmanifest','icon-180.png','icon-512.png','icon-180.png?v=2','icon-512.png?v=2','manifest.webmanifest?v=2'];
+const C='primus-v13',PAGE='./',FILES=['./','manifest.webmanifest','icon-180.png','icon-512.png','icon-180.png?v=2','icon-512.png?v=2','manifest.webmanifest?v=2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('primus-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const isPage=(r,u)=>r.mode==='navigate'||u.pathname.endsWith('/')||u.pathname.endsWith('/index.html');

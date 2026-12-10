@@ -35,6 +35,7 @@ input{width:100%;font:inherit;font-size:17px;padding:12px;border-radius:12px;bor
 details summary{cursor:pointer;color:var(--mute);font-size:13px;margin-top:10px}
 #msg{min-height:20px}
 .gp{display:flex;flex-wrap:wrap;gap:0}.ok{color:var(--ok)}.new{color:var(--acc);font-weight:600;font-size:12px;margin-left:6px}.feed{list-style:none;margin:0;padding:0}.feed li{padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;display:flex;justify-content:space-between;gap:10px}.feed li:last-child{border:0}.feed em{font-style:normal;color:var(--mute);font-size:12px;white-space:nowrap}.map svg{width:100%;height:auto;display:block}
+.dfd{display:inline-flex;gap:2px}.dfd i{width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;font-size:9px;font-style:normal;font-weight:700;border:1.5px solid var(--line);color:var(--mute)}.dfd i.on{background:var(--ok);border-color:var(--ok);color:#fff}.dfd i.fut{opacity:.4}.dfd i.td{outline:1.5px solid var(--tx);outline-offset:1px}.rk{width:26px;font-weight:700}tr.lead td{color:var(--ok)}
 </style>
 </head>
 <body>
@@ -91,6 +92,19 @@ function pie(title,m,colorOf,fmt,empty){const all=Object.entries(m).filter(x=>x[
 <ul class="leg">${parts.map((p,i)=>`<li><i style="background:${p[0]==='Autres'?'var(--s0)':colorOf(p[0],i)}"></i><span>${esc(p[0])}</span><em>${Math.round(p[1]/tot*100)} %</em></li>`).join('')}</ul></div>
 <details><summary>Voir les chiffres</summary><table>${all.map(p=>`<tr><td>${esc(p[0])}</td><td>${fmt(p[1])}</td><td>${Math.round(p[1]/tot*100)} %</td></tr>`).join('')}</table></details></div>`}
 
+/* défi 5 € (7 au 13/12) : le plus de journées validées (60 points ou plus), égalité = meilleur total de points */
+const DEFI_A='2026-12-07',DEFI_B='2026-12-13';
+function defi(today){if(today<DEFI_A||today>DEFI_B)return '';const D=[...Array(7)].map((_,i)=>addD(DEFI_A,i)),fin=today>DEFI_B;
+ const R=users.map(u=>{let n=0,pts=0;const dots=D.map((d,i)=>{const x=dOf(u.dev,d),v=x&&x.score!=null?x.score:null,ok=v!=null&&v>=60;if(ok)n++;if(v!=null)pts+=v;
+  return `<i class="${ok?'on':''} ${d>today?'fut':''} ${d===today?'td':''}" title="${dlab(d)} : ${v==null?'pas de note':v+' pts'}">${'LMMJVSD'[i]}</i>`}).join('');return {u,n,pts,dots}})
+  .filter(r=>r.pts>0||r.n>0).sort((a,b)=>(b.n-a.n)||(b.pts-a.pts)||String(a.u.name).localeCompare(String(b.u.name),'fr'));
+ R.forEach((r,i)=>{const p=R[i-1];r.rk=p&&p.n===r.n&&p.pts===r.pts?p.rk:i+1});
+ const top=R.length?R.filter(r=>r.rk===1):[];
+ const head=!R.length?'Personne n’a encore de note cette semaine.':fin?(top.length>1?'Égalité parfaite : ':'1re place : ')+top.map(r=>'<b>'+esc(r.u.name||'?')+'</b>').join(', ')+' 🏆':'En tête : '+top.map(r=>'<b>'+esc(r.u.name||'?')+'</b>').join(', ');
+ return `<div class="card"><div class="row"><h2 style="margin:0">🏆 Défi 5 € · ${fin?'résultat':'classement en direct'}</h2><span class="mute sm">7 au 13 déc.</span></div>
+<p class="sm" style="margin:6px 0 0">${head}</p><div class="tw"><table style="margin-top:8px"><tr><th>#</th><th style="text-align:left">Testeur</th><th style="text-align:left">Journées</th><th>Validées</th></tr>
+${R.map(r=>`<tr class="${r.rk===1?'lead':''}"><td class="rk" style="text-align:left">${r.rk===1?'🥇':r.rk===2?'🥈':r.rk===3?'🥉':r.rk}</td><td style="text-align:left"><span class="dot ${online(r.u)?'on':''}"></span>${esc(r.u.name||'Sans prénom')}${r.u.blocked?' <span class="tag">Game Over</span>':''}</td><td style="text-align:left"><span class="dfd">${r.dots}</span></td><td><b>${r.n}</b>/7<div class="mute" style="font-size:11px">${r.pts} pts</div></td></tr>`).join('')}</table></div>
+<p class="mute sm" style="margin:8px 0 0">Journée validée = 60 points ou plus. En cas d’égalité, le plus de points sur la semaine gagne. La note d’un jour se met à jour quand le testeur rouvre Primus.</p></div>`}
 function draw(){const today=pday(),from=addD(today,-(per-1)),pr=days.filter(x=>x.day>=from);
  const us=[...users].sort((a,b)=>(online(b)-online(a))||(new Date(b.last_seen)-new Date(a.last_seen)));
  const tD=days.filter(x=>x.day===today),on=us.filter(online).length,act=tD.filter(x=>x.secs>0);
@@ -100,7 +114,7 @@ function draw(){const today=pday(),from=addD(today,-(per-1)),pr=days.filter(x=>x
  const wk=[...Array(7)].map((_,i)=>addD(today,i-6));
  let h=`<div class="row"><h1>Primus admin</h1><div><span class="mute sm">Mis à jour ${new Date(loadedAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span> <button class="btn ghost sm" id="out">Déconnexion</button></div></div>
 <div class="tiles"><div class="tile"><span class="mute sm">Testeurs</span><b>${us.length}</b></div><div class="tile"><span class="mute sm"><span class="dot on"></span>En ligne</span><b>${on}</b></div>
-<div class="tile"><span class="mute sm">Temps moyen aujourd’hui</span><b>${dur(avgT)}</b></div><div class="tile"><span class="mute sm">Note moyenne aujourd’hui</span><b>${avgN==null?'–':avgN}</b></div></div>
+<div class="tile"><span class="mute sm">Temps moyen aujourd’hui</span><b>${dur(avgT)}</b></div><div class="tile"><span class="mute sm">Note moyenne aujourd’hui</span><b>${avgN==null?'–':avgN}</b></div></div>${defi(today)}
 <div class="row" style="margin-top:18px"><h2 style="margin:0">Le plus utilisé</h2><div class="seg">${[[1,'Aujourd’hui'],[7,'7 jours'],[30,'30 jours']].map(p=>`<button data-per="${p[0]}" class="${per===p[0]?'on':''}">${p[1]}</button>`).join('')}</div></div>
 <div class="pies">${pie('Piliers (temps passé)',pil,pc,dur,'Pas encore de données.')}${pie('Fonctions (utilisations)',sumMap(pr,'acts'),fc,v=>v+' fois','Pas encore de données.')}</div>
 <div class="card"><h2>Temps d’écran par testeur et par jour</h2><div class="tw"><table><tr><th>Testeur</th>${wk.map(d=>`<th>${dlab(d)}</th>`).join('')}</tr>

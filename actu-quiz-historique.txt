@@ -19,3 +19,5 @@
 2026-12-08 | Selon l'actu de la veille, quel chef de l'opposition israélienne a annoncé le 6 décembre 2026 avoir formé une coalition pour remplacer Benyamin Netanyahu ? | Gadi Eisenkot
 2026-12-09 | Selon l'actu de la veille, de combien les pensions de retraite de base seraient-elles revalorisées au 1er janvier 2027 si le budget de la Sécu 2027 est adopté ? | 1,8 %
 2026-12-09 | Selon l'actu de la veille, quel joueur a égalisé de la tête à la 89e minute pour le PSG face à Aston Villa (1-1) à Birmingham, le 8 décembre 2026 ? | Willian Pacho
+2026-12-10 | Selon l'actu de la veille, quel club anglais le Real Madrid a-t-il battu 4-2 à Londres le 9 décembre 2026 en Ligue des champions, avec un doublé de Kylian Mbappé ? | Arsenal
+2026-12-10 | Selon l'actu de la veille, dans quel land allemand l'AfD a-t-elle pris la tête du gouvernement régional le 8 décembre 2026, une première pour l'extrême droite depuis 1945 ? | Saxe-Anhalt

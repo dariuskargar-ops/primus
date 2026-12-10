@@ -93,8 +93,8 @@ function pie(title,m,colorOf,fmt,empty){const all=Object.entries(m).filter(x=>x[
 <details><summary>Voir les chiffres</summary><table>${all.map(p=>`<tr><td>${esc(p[0])}</td><td>${fmt(p[1])}</td><td>${Math.round(p[1]/tot*100)} %</td></tr>`).join('')}</table></details></div>`}
 
 /* défi 5 € (7 au 13/12) : le plus de journées validées (60 points ou plus), égalité = meilleur total de points */
-const DEFI_A='2026-12-07',DEFI_B='2026-12-13',DEFI_END='2026-12-20';
-function defi(today){if(today<DEFI_A||today>DEFI_END)return '';const D=[...Array(7)].map((_,i)=>addD(DEFI_A,i)),fin=today>DEFI_B;
+const DEFI_A='2026-12-07',DEFI_B='2026-12-13';
+function defi(today){if(today<DEFI_A||today>DEFI_B)return '';const D=[...Array(7)].map((_,i)=>addD(DEFI_A,i)),fin=today>DEFI_B;
  const R=users.map(u=>{let n=0,pts=0;const dots=D.map((d,i)=>{const x=dOf(u.dev,d),v=x&&x.score!=null?x.score:null,ok=v!=null&&v>=60;if(ok)n++;if(v!=null)pts+=v;
   return `<i class="${ok?'on':''} ${d>today?'fut':''} ${d===today?'td':''}" title="${dlab(d)} : ${v==null?'pas de note':v+' pts'}">${'LMMJVSD'[i]}</i>`}).join('');return {u,n,pts,dots}})
   .filter(r=>r.pts>0||r.n>0).sort((a,b)=>(b.n-a.n)||(b.pts-a.pts)||String(a.u.name).localeCompare(String(b.u.name),'fr'));

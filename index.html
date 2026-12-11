@@ -2560,7 +2560,7 @@ function render(){ro.disconnect();if(tab!=='actu')actuAt=0;freezePast();fSync();
 if(tab!=='today'&&tab!=='stats'&&tab!=='settings'&&tab!=='amis'&&!st.pillars.includes(tab))tab='today';
 {const cb=$('#calb');if(cb)calTop=cb.scrollTop}$('#view').innerHTML=(PIL.some(x=>x.id===tab)?noteBox(tab):'')+V[tab]();keepOpen($('#view'));{const cb=$('#calb');if(cb){if(calTop===null){const ms=st.rev.slots.filter(x=>x.d>=revWeek&&x.d<addDays(revWeek,7)).map(x=>tm(x.t)).filter(v=>v!==null);calTop=Math.max(0,((ms.length?Math.min(...ms):480)-CAL0*60-30)/60*CALH)}cb.scrollTop=calTop}else calTop=null}
 {const nt=navTabs(),tb=$('#tabs');$('nav.tabs').classList.toggle('many',nt.length>5);tb.innerHTML=nt.map(t=>`<button class="${tab===t[0]?'on':''}" data-act="tab" data-t="${t[0]}">${ICO[t[0]]}<span>${esc(t[1])}</span></button>`).join('');const on=tb.querySelector('.on');if(on&&tb.scrollWidth>tb.clientWidth)tb.scrollLeft=on.offsetLeft-(tb.clientWidth-on.offsetWidth)/2}
-['ch14','chS','chP','chM'].forEach(id=>{const c=document.getElementById(id);if(c)ro.observe(c)});drawCharts();fxAfter();if(typeof consShow==='function')consShow();if(typeof vidShow==='function')vidShow()}
+['ch14','chS','chP','chM'].forEach(id=>{const c=document.getElementById(id);if(c)ro.observe(c)});drawCharts();fxAfter();if(typeof consShow==='function')consShow()}
 
 
 /* ---------- figurines d'exercices ---------- */
@@ -3126,38 +3126,9 @@ function consShow(){if(inFrame||!st.onb||st.cons||$('#cons'))return;const o=docu
 <p style="margin-top:10px">Merci pour ton aide, ça compte beaucoup pour moi 🙏<br><b>Darius</b></p>
 <details class="card sm" style="margin-top:18px"><summary>Le détail</summary><p class="mute sm" style="margin-top:8px">Envoyé à Darius seulement : ton prénom, tes piliers, ta note du jour et celle de chaque pilier, le temps passé dans l’appli et dans chaque onglet, et le nombre de fois où tu utilises chaque fonction. Ces statistiques sont gardées pendant le test, au plus tard 12 mois, puis supprimées. Tu peux demander à Darius de les supprimer quand tu veux. Accepter est une condition pour participer au test.</p></details>
 <button class="btn wide" id="consok" style="margin-top:20px;min-height:56px;font-size:18px">J’accepte</button></div>`;
- document.body.appendChild(o);$('#consok').onclick=()=>{st.cons=dk();save();o.remove();usePing();vidShow()}}
-/* vidéo « Nouveau : le réseau social » : à regarder une fois, à la première ouverture après la mise à jour (st.vidAmis).
-   Ne touche à aucune autre donnée. Si la vidéo ne charge pas (pas de réseau), on peut continuer et elle revient la fois suivante. */
-const VID_AMIS='video/nouveau-amis.mp4';
-function vidShow(){if(st.vidAmis){vidSemShow();return}if(inFrame||!st.onb||!st.cons||st.blk||$('#vid')||$('#cons'))return;const o=document.createElement('div');o.id='vid';
- o.style.cssText='position:fixed;inset:0;z-index:65;background:#000;display:grid;place-items:center;text-align:center';
- o.innerHTML=`<video id="vidv" src="${VID_AMIS}" playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none"></video>
-<div id="vidi" style="position:relative;padding:24px;max-width:420px"><div style="font-size:64px">👥</div><h1 style="margin:14px 0 8px">Nouveau sur Primus</h1><p class="mute">Une annonce de Darius, moins d’une minute.</p>
-<p style="margin:26px 0 8px;font-size:22px;font-weight:700">🔊 Mets le son</p><button class="btn wide" id="vidgo" style="min-height:60px;font-size:20px">▶️ Lancer</button><p id="vide" class="mute sm" style="margin-top:12px"></p></div>
-<div id="vidf" style="position:relative;padding:24px;max-width:420px;display:none"><h1 style="margin:0 0 10px">Tes amis t’attendent 👥</h1><p class="mute">Crée ton profil dans l’onglet Amis. C’est facultatif.</p><button class="btn wide" id="vidok" style="margin-top:20px;min-height:56px">Découvrir l’onglet Amis</button><button class="btn ghost wide" id="vidno" style="margin-top:8px">Plus tard</button></div>`;
- document.body.appendChild(o);const v=$('#vidv');
- const end=()=>{v.style.display='none';$('#vidi').style.display='none';$('#vidf').style.display='';st.vidAmis=dk();save()};
- const fail=()=>{$('#vide').innerHTML='La vidéo ne se charge pas (réseau ?). <button class="btn ghost sm" id="vidskip" style="margin-left:6px">Continuer</button>';const k=$('#vidskip');if(k)k.onclick=()=>o.remove()};
- v.addEventListener('ended',end);v.addEventListener('error',fail);
- $('#vidgo').onclick=()=>{v.muted=false;v.style.display='block';$('#vidi').style.display='none';const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{v.style.display='none';$('#vidi').style.display='';fail()})};
- $('#vidok').onclick=()=>{o.remove();if(sv)closeSheet();tab='amis';render();scrollTo(0,0)};$('#vidno').onclick=()=>o.remove()}
-/* vidéo « Ta semaine commence » (message de Darius aux testeurs) : OBLIGATOIRE, à regarder en entier une fois, du lundi 07/12 à 6 h (heure de Paris) au dimanche 13/12 (st.vidSem).
-   Passe après la vidéo Amis. Ne touche à aucune autre donnée. Si la vidéo ne charge pas, on peut continuer et elle revient la fois suivante. */
-const VID_SEM='video/semaine.mp4',VID_SEM_A='2026-12-07',VID_SEM_B='2026-12-13';
-function vidSemShow(){if(inFrame||!st.onb||!st.cons||st.blk||st.vidSem||$('#vid')||$('#cons'))return;let d,h;try{const q={};new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).forEach(x=>q[x.type]=x.value);d=q.year+'-'+q.month+'-'+q.day;h=+q.hour}catch(e){const n=new Date();d=dk(n);h=n.getHours()}if(d<VID_SEM_A||d>VID_SEM_B||(d===VID_SEM_A&&h<6))return;
- const o=document.createElement('div');o.id='vid';o.style.cssText='position:fixed;inset:0;z-index:65;background:#000;display:grid;place-items:center;text-align:center';
- o.innerHTML=`<video id="vidv" src="${VID_SEM}" playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none"></video>
-<div id="vidi" style="position:relative;padding:24px;max-width:420px"><div style="font-size:64px">🔥</div><h1 style="margin:14px 0 8px">Ta semaine commence</h1><p class="mute">Un message de Darius, 40 secondes.</p>
-<div style="margin:26px 0 14px;padding:16px;border-radius:18px;background:rgba(255,211,107,.12);border:2px solid rgba(255,211,107,.5)"><p style="font-size:24px;font-weight:800">🔊 Mets le son AVANT d’appuyer sur Lancer</p><p class="mute sm" style="margin-top:6px">Monte le volume et enlève le mode silencieux. La vidéo se regarde en entier, puis tu retrouves Primus.</p></div><button class="btn wide" id="vidgo" style="min-height:60px;font-size:20px">▶️ Lancer</button><p id="vide" class="mute sm" style="margin-top:12px"></p></div>
-<div id="vidf" style="position:relative;padding:24px;max-width:420px;display:none"><h1 style="margin:0 0 10px">À toi de jouer 💪</h1><p class="mute">Commence par valider ta journée aujourd’hui.</p><button class="btn wide" id="vidok" style="margin-top:20px;min-height:56px">C’est parti</button></div>`;
- document.body.appendChild(o);const v=$('#vidv');
- const end=()=>{v.style.display='none';$('#vidi').style.display='none';$('#vidf').style.display='';st.vidSem=dk();save()};
- const fail=()=>{$('#vide').innerHTML='La vidéo ne se charge pas (réseau ?). <button class="btn ghost sm" id="vidskip" style="margin-left:6px">Continuer</button>';const k=$('#vidskip');if(k)k.onclick=()=>o.remove()};
- v.addEventListener('ended',end);v.addEventListener('error',fail);
- v.addEventListener('pause',()=>{if(v.ended)return;v.style.display='none';$('#vidi').style.display='';$('#vidgo').textContent='▶️ Reprendre'});
- $('#vidgo').onclick=()=>{v.muted=false;v.style.display='block';$('#vidi').style.display='none';const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{v.style.display='none';$('#vidi').style.display='';fail()})};
- $('#vidok').onclick=()=>{o.remove();if(sv)closeSheet();tab='today';render();scrollTo(0,0)}}
+ document.body.appendChild(o);$('#consok').onclick=()=>{st.cons=dk();save();o.remove();usePing()}}
+/* les vidéos d'annonce (réseau social, « Ta semaine commence ») ont été retirées le 11/12 (choix de Darius).
+   Les champs st.vidAmis et st.vidSem restent dans les données, sans effet. */
 /* blocage décidé par Darius : l'appli s'arrête, les données restent dans le téléphone */
 function blkShow(){let o=$('#blk');if(!st.blk){if(o)o.remove();return}if(o)return;o=document.createElement('div');o.id='blk';
  o.style.cssText='position:fixed;inset:0;z-index:70;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px';

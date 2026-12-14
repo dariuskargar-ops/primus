@@ -27,3 +27,5 @@
 2026-12-12 | Selon l'actu de la veille, combien de voyageurs sont concernés par la cyberattaque contre Ryanair annoncée le 11 décembre 2026 ? | 500 000
 2026-12-13 | Selon l'actu de la veille, quelle catégorie de personnel d'Air France a levé, le 12 décembre 2026, son préavis de grève prévu du 17 au 26 décembre ? | Les pilotes
 2026-12-13 | Selon l'actu de la veille, dans quelle ville David Lisnard a-t-il tenu son premier grand meeting de campagne présidentielle, le 13 décembre 2026 ? | Lyon
+2026-12-14 | Selon l'actu de la veille, près de quelle ville américaine s'ouvre le sommet du G20 le 14 décembre 2026, dans le golf de Donald Trump ? | Miami
+2026-12-14 | Selon l'actu de la veille, à quel pourcentage les adhérents écologistes ont-ils approuvé, le 13 décembre 2026, l'accord avec La France insoumise pour la présidentielle ? | 67 %

@@ -37,3 +37,5 @@
 2026-12-17 | Selon l'actu de la veille, combien d'États américains ont saisi un tribunal fédéral le 16 décembre 2026 contre OpenAI, Anthropic, Google, Meta et SpaceX ? | Quatre
 2026-12-18 | Selon l'actu de la veille, quel montant d'amende la Commission européenne a-t-elle infligé à TikTok le 17 décembre 2026 pour son « design addictif » ? | 1,91 milliard d'euros
 2026-12-18 | Selon l'actu de la veille, à quel niveau la BCE a-t-elle porté son taux de dépôt le 17 décembre 2026 ? | 2,75 %
+2026-12-19 | Selon l'actu de la veille, quelle équipe les handballeuses françaises ont-elles battue 33-32 après prolongation, le 18 décembre 2026 à Katowice, en demi-finale de l'Euro ? | La Norvège
+2026-12-19 | Selon l'actu de la veille, à combien la Banque de France a-t-elle estimé, le 18 décembre 2026, le déficit public de la France en 2027 ? | 5,4 % du PIB

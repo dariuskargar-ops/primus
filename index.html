@@ -2817,20 +2817,6 @@ function oForm(sel){const E=oEd?((st.rev.todo||[]).find(x=>x.id===oEd)||st.rev.s
 <div class="chips wrap" style="margin-top:6px">${['09:00','12:00','18:00','20:00'].map(v=>`<button class="chip" data-act="oFT" data-t="${v}">${+v.slice(0,2)} h</button>`).join('')}<button class="chip" data-act="oFT" data-t="">Sans heure</button></div>
 <details class="omore" data-keep="oMore"${E&&(E.rp||E.imp||E.al)?' open':''}><summary class="sm">Rappel, répéter…</summary><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><label class="otime">Rappel <select id="oal" aria-label="Quand te prévenir">${OAL.map(([v,l])=>`<option value="${v}" ${(E&&E.task&&!E.rem?-1:E&&E.al||0)===v?'selected':''}>${l}</option>`).join('')}</select></label></div><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><label class="otime">🔁 <select id="orp" aria-label="Répéter"><option value="">Ne pas répéter</option>${Object.entries(ORP).map(([k,l])=>`<option value="${k}" ${E&&E.rp===k?'selected':''}>${l}</option>`).join('')}</select></label><button class="chip ${E&&E.imp?'on':''}" id="oimp" data-act="oFI" aria-pressed="${E&&E.imp?'true':'false'}">★ Important</button></div></details>
 <div class="row2" style="margin-top:10px">${E?`<button class="btn ghost" data-act="calDel" data-id="${E.id}">Supprimer</button>`:'<button class="btn ghost" data-act="close">Annuler</button>'}<button class="btn" data-act="oAdd">${E?'Enregistrer':'Ajouter'}</button></div></div></div>`}
-/* Mode créateur : coller un planning dans le calendrier. Une ligne par tâche : [cle] JJ/MM/AAAA HH:MM ★ Titre (heure et ★ facultatives).
-   st.rev.pl garde la dernière ligne reçue par clé : recoller le même texte ne change rien (ni doublon, ni retour d'une tâche supprimée ou déplacée à la main) ;
-   une ligne modifiée met à jour sa tâche, sauf si elle est déjà faite. Les autres événements ne sont jamais touchés. */
-function plPaste(txt){const P=st.rev.pl||(st.rev.pl={}),R={n:0,add:0,upd:0};
- for(const l of String(txt||'').split(/(?=\[[\w-]+\]\s+\d\d\/)/)){const g=l.replace(/\s+/g,' ').trim().match(/^\[([\w-]+)\] (\d\d)\/(\d\d)\/(\d{4})(?: ([01]\d|2[0-3]):([0-5]\d))? (★ ?)?(.+)$/);if(!g)continue;
-  const k='pl-'+g[1],d=g[4]+'-'+g[3]+'-'+g[2],t=g[5]?g[5]+':'+g[6]:'',m=g[8].slice(0,120),sig=[d,t,g[7]?1:0,m].join('|'),D=new Date(d+'T12:00:00');if(isNaN(D)||D.getDate()!==+g[2])continue;
-  R.n++;if(P[k]===sig)continue;const old=(st.rev.todo||[]).find(x=>x.id===k)||st.rev.slots.find(x=>x.id===k);if(d<dk()||old&&old.done)continue;
-  P[k]=sig;st.rev.todo=(st.rev.todo||[]).filter(x=>x.id!==k);st.rev.slots=st.rev.slots.filter(x=>x.id!==k);
-  const x={id:k,d,m,done:false};for(const f of ['cat','co','rp'])if(old&&old[f])x[f]=old[f];if(g[7])x.imp=1;
-  if(t){Object.assign(x,{t,dur:old&&old.dur||30,auto:false,task:1,rem:old&&old.t?old.rem:1});if(old&&old.al)x.al=old.al;if(d===dk()){const w=new Date();x.c=w.getHours()*60+w.getMinutes()}st.rev.slots.push(x)}
-  else st.rev.todo.push({...x,c:Date.now(),at:0});
-  if(old)R.upd++;else R.add++}
- return R}
-function plBox(){return `<details class="card" data-keep="plBox"><summary><b>Coller mon planning</b></summary><p class="mute sm" style="margin-top:8px">Copie ton planning, puis colle-le ici. Rien n’est effacé.</p><textarea id="plt" aria-label="Ton planning" placeholder="Colle ton planning ici" style="margin:8px 0"></textarea><button class="btn wide" data-act="plAdd">Ajouter au calendrier</button></details>`}
 function oView(t){const sel=oSelD();
  const ask=oAsk&&!NT().on?st.rev.slots.find(x=>x.id===oAsk):null;
  return `${ask?`<section class="card oask"><h3>🔔 Un rappel ${ask.al?esc(OAL.find(z=>z[0]===ask.al)[1].toLowerCase()):'à '+esc(ask.t)} ?</h3><p class="sm" style="margin:4px 0 10px">« ${esc(ask.m)} »</p><div class="acts">${oCanPush()?`<button class="btn sm" data-act="oNotif">Oui, préviens-moi</button>`:''}<button class="btn sm ${oCanPush()?'ghost':''}" data-act="oIcs" data-id="${ask.id}">📅 Mettre dans mon agenda</button></div><button class="lnk sm" data-act="oAskNo" style="margin-top:8px">Non merci</button></section>`:''}${calBig(t,sel)}`}
@@ -2845,7 +2831,6 @@ function oAdd(){const i=$('#oq'),v=i?i.value.trim():'';if(!v){toast('Écris ta t
  const wasEd=!!oEd;oEd=null;if(tab==='revisions')oSel=d===dk()?null:d;save();closeSheet();oRemSync();toast(`${wasEd?'Modifié':'Ajouté'}${d===dk()?'':' pour '+fdate(d,{weekday:'long',day:'numeric',month:'short'})}${time?(ex.al?', rappel '+OAL.find(z=>z[0]===ex.al)[1].toLowerCase():al&&al.value==='-1'?' à '+time:', rappel à '+time):''} ✓`)}V.revisions=()=>{const t=dk();let h=oView(t);if(calPil()&&!st.calInfo)h+=`<section class="card"><h3>Le calendrier est aussi sur l’accueil</h3><p class="sm" style="margin:4px 0 10px">Il ne prend plus de place. Tu peux garder S’organiser, ou le remplacer par un autre pilier : tes tâches, ta série et tes notes passées restent.</p><div class="acts"><button class="btn sm" data-act="tab" data-t="settings">Choisir un pilier</button><button class="btn sm ghost" data-act="calKeep">Je garde</button></div></section>`;
  if((st.rev.cards||[]).length||fr)h+=fView(t);
  const T=st.rev.tm;if(T&&T.end>Date.now())h+=rvTmView(t);
- if(st.own)h+=plBox();
  return h};
 function plan(){const RV=st.rev,t=dk(),now=new Date();let start=t;const sh=tm(RV.startH)??1080;if(now.getHours()*60+now.getMinutes()>sh)start=addDays(t,1);
 const ex=RV.exams.filter(e=>e.d>start);if(!ex.length){toast('Ajoute d’abord un partiel à venir');return}
@@ -3698,7 +3683,6 @@ case 'oIcs':icsExport(1,D.id);oAsk=null;render();break;
 case 'oAskNo':oAsk=null;render();break;
 case 'oDone':{const x=(st.rev.todo||[]).find(z=>z.id===D.id);if(x){x.done=!x.done;x.at=x.done?Date.now():0;if(x.done)oSpawn(x,0);save();render();if(x.done&&calPil()&&antiOn(x.d)&&x.at-x.c<18e5)toast('Cochée ✓ Pour ta note, une tâche compte si tu l’as notée au moins 30 min avant')}break}
 case 'oDel':st.rev.todo=(st.rev.todo||[]).filter(z=>z.id!==D.id);save();render();break;
-case 'plAdd':{if(!st.own)break;const R=plPaste($('#plt').value),s=n=>n>1?'s':'';if(!R.n){toast('Colle d’abord ton planning dans la case');break}save();oRemSync();if(R.add+R.upd){uiOpen.plBox=false;render()}toast(R.add+R.upd?[R.add&&`${R.add} tâche${s(R.add)} ajoutée${s(R.add)}`,R.upd&&`${R.upd} mise${s(R.upd)} à jour`].filter(Boolean).join(', ')+' ✓':'Ton planning est déjà à jour ✓');break}
 case 'oRem':{const x=st.rev.slots.find(z=>z.id===D.id);if(x){if(!NT().on){oAsk=x.id;render();break}x.rem=x.rem?0:1;save();render();oRemSync();toast(x.rem?'Rappel à '+x.t+' 🔔':'Rappel coupé')}break}
 case 'ics':icsExport();break;
 case 'icsShare':icsExport(true);break;

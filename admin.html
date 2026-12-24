@@ -43,7 +43,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;margin-top:10px}
 <script>
 (()=>{
 const SB='https://bbspgzjaijtcburwbjeo.supabase.co',KEY='sb_publishable__43y5VHKWDUVI5aDvVuYHw_uJnleqAw',LS='primus-admin';
-const PN={today:'Accueil',stats:'Rapports',settings:'Réglages',sport:'Sport',argent:'Argent',actu:'Actu',cuisine:'Cuisine',revisions:'Révisions',sommeil:'Sommeil',culture:'Culture G',lecture:'Lecture',perso:'Mon pilier',prive:'Pilier privé 🔒'};
+const PN={today:'Accueil',stats:'Rapports',settings:'Réglages',sport:'Sport',argent:'Argent',actu:'Actu',cuisine:'Cuisine',revisions:'S’organiser',sommeil:'Sommeil',culture:'Culture G',lecture:'Lecture',perso:'Mon pilier',prive:'Pilier privé 🔒'};
 const PCOL={sport:'--s1',argent:'--s2',actu:'--s3',cuisine:'--s4',revisions:'--s5',sommeil:'--s6',culture:'--s7',lecture:'--s8',perso:'--s0'};
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -125,7 +125,7 @@ ${us.map(u=>`<tr><td>${esc(u.name||'?')}</td>${wk.map(d=>{const x=dOf(u.dev,d);r
   const hist=days.filter(x=>x.dev===u.dev).sort((a,b)=>b.day<a.day?-1:1).slice(0,14);
   h+=`<div class="card u ${u.blocked?'blk':''}"><div class="row"><h3><span class="dot ${o?'on':''}"></span>${esc(u.name||'Sans prénom')}</h3>${u.blocked?'<span class="tag">Game Over</span>':''}</div>
 <p class="mute sm" style="margin:4px 0 0">${o?`En ligne depuis ${dur((Date.now()-new Date(u.sess_start||u.last_seen))/1000)} · ${esc(PN[u.cur]||u.cur)}`:'Vu '+ago(u.last_seen)} · accord le ${new Date(u.consent_at||u.first_seen).toLocaleDateString('fr-FR')}</p>
-<div>${(u.pillars||[]).map(p=>`<span class="chip">${esc(PN[p]||p)}${t.pil&&t.pil[p]!=null?' · '+t.pil[p]:''}</span>`).join('')}</div>
+<div>${(u.pillars||[]).filter(p=>p!=='revisions').map(p=>`<span class="chip">${esc(PN[p]||p)}${t.pil&&t.pil[p]!=null?' · '+t.pil[p]:''}</span>`).join('')}</div>
 <div class="stats"><div>Aujourd’hui<b>${dur(t.secs)}</b></div><div>Note du jour<b>${t.score!=null?t.score:'–'}</b></div><div>Moyenne 7 j<b>${dur(avg)}</b></div></div>
 <div class="bars" role="img" aria-label="Temps d’écran sur 7 jours">${w.map((v,i)=>`<div class="${v?'':'z'}" style="height:${Math.max(4,v/mx*100)}%" title="${dlab(wk[i])} : ${dur(v)}"></div>`).join('')}</div>
 <div class="row sm mute" style="margin-top:2px"><span>${dlab(wk[0])}</span><span>aujourd’hui</span></div>

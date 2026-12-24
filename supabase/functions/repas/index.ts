@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
   try {
     const client = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
     const r = await client.messages.parse({
-      model: "claude-opus-5-5",
+      model: "claude-haiku-5-5",
       max_tokens: 16000,
       output_config: { effort: "medium", format: zodOutputFormat(Resultat) },
       messages: [{

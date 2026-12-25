@@ -1,106 +1,182 @@
-/* La sauvegarde en ligne de Primus : retrouver toutes ses données sur un autre téléphone, avec un code personnel.
-   Facultative : rien ne part tant qu'on n'a pas touché « Activer ». Pas d'e-mail ni de mot de passe.
-   Le code (80 bits au hasard) reste sur le téléphone. On en tire deux clés : k ouvre la sauvegarde côté Supabase,
-   l'autre chiffre les données ici, avant l'envoi. Supabase ne reçoit jamais de quoi les lire (voir supabase/sauvegarde.sql).
+/* Le compte Primus : e-mail et mot de passe, pour retrouver ses données sur un autre appareil. Facultatif.
+   Connexion : Supabase Auth. Données : supabase/sauvegarde.sql.
+   Argent, Spiritualité et cycle (PRIV) sont chiffrés ici, avant l'envoi, avec une clé au hasard gardée par l'appareil (S.k).
+   Cette clé est aussi gardée en ligne, verrouillée avec le mot de passe : un nouvel appareil l'ouvre en se connectant.
+   Mot de passe changé : l'appareil qui a déjà la clé la reverrouille avec le nouveau. Sans aucun appareil, ces trois sujets restent fermés (S.v).
    window.PRIMUS = le pont avec l'appli (défini dans index.html). window.SAUV = ce que l'appli affiche.
-   État, à part des données de l'appli : localStorage 'primus-sauv' = { q: cet appareil, c: code, r: version connue, at: date,
-   h: empreinte du dernier envoi, ok: code noté, cf: autre version trouvée en ligne } */
+   État, à part des données de l'appli : localStorage 'primus-compte' = { q: cet appareil, m: e-mail, a/t/x: connexion, k: clé, i: son empreinte,
+   r: version connue, at: date, h: empreinte du dernier envoi, cf: autre version trouvée en ligne, v: sujets verrouillés, n: clé de rechange, nc: clé verrouillée pas encore envoyée, out: à reconnecter } */
 (()=>{'use strict';
-const P=window.PRIMUS,SK='primus-sauv',AB='0123456789ABCDEFGHJKMNPQRSTVWXYZ'; /* sans I, L, O, U : pas de confusion en recopiant */
+const P=window.PRIMUS,SK='primus-compte',PRIV=['money','spi','cyc','cycD','cycL'],SPI='"spiritualite"',CACHE='"pilier-prive"';
 if(!P||P.off||!(window.crypto&&crypto.subtle))return;
-const enc=new TextEncoder(),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const enc=new TextEncoder(),dec=new TextDecoder(),rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const b64=o=>{let s='';for(let i=0;i<o.length;i+=8192)s+=String.fromCharCode(...o.subarray(i,i+8192));return btoa(s)},un64=s=>Uint8Array.from(atob(s),z=>z.charCodeAt(0));
 let S={};try{S=JSON.parse(localStorage.getItem(SK)||'{}')||{}}catch(e){}
 const keep=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
-const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
 if(!S.q){S.q=hex(rnd(12));keep()}
-const unlink=()=>{S={q:S.q};pend=null;vu=arm=false;keep()};
-/* un envoi coupé par la mise en veille du téléphone ne doit pas tout bloquer */
-const rpc=(f,b)=>Promise.race([P.rpc(f,b),new Promise((_,ko)=>setTimeout(()=>ko(new Error('lent')),40000))]);
-let busy=false,last=0,err='',vu=false,arm=false,pend=null;
+let busy=false,last=0,err='',arm=false,pend=null;
+const unlink=()=>{S={q:S.q};pend=null;arm=false;keep()};
 
-const newCode=()=>[...rnd(16)].map(x=>AB[x&31]).join('');
-const show=c=>c.match(/.{4}/g).join('-');
-const read=t=>{const c=String(t).toUpperCase().replace(/[\s\-–—_.]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1');return c.length===16&&[...c].every(x=>AB.includes(x))?c:null};
-let kc=null;
-async function keys(c){if(kc&&kc.c===c)return kc;const m=await crypto.subtle.importKey('raw',enc.encode(c),'HKDF',false,['deriveBits','deriveKey']);
- const h=i=>({name:'HKDF',hash:'SHA-256',salt:enc.encode('primus-sauvegarde-1'),info:enc.encode(i)});
- return kc={c,k:hex(await crypto.subtle.deriveBits(h('acces'),m,256)),x:await crypto.subtle.deriveKey(h('donnees'),m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}}
-const pipe=async(b,T)=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(T)).arrayBuffer());
-/* paquet : 1 octet (1 = tel quel, 2 = compressé) + 12 octets au hasard + données chiffrées, en base64 */
-async function lock(c,text){const {x}=await keys(c);let v=1,b=enc.encode(text);if(window.CompressionStream&&window.DecompressionStream){b=await pipe(b,new CompressionStream('gzip'));v=2}
- const iv=rnd(12),d=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},x,b)),o=new Uint8Array(13+d.length);o[0]=v;o.set(iv,1);o.set(d,13);
- let s='';for(let i=0;i<o.length;i+=8192)s+=String.fromCharCode(...o.subarray(i,i+8192));return btoa(s)}
-async function unlock(c,p){const {x}=await keys(c),o=Uint8Array.from(atob(p),z=>z.charCodeAt(0));
- let b=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:o.slice(1,13)},x,o.slice(13)));
- if(o[0]===2){if(!window.DecompressionStream)throw new Error('vieux');b=await pipe(b,new DecompressionStream('gzip'))}
- const r=JSON.parse(new TextDecoder().decode(b));if(!r||!r.sport||!r.days)throw new Error('illisible');return r}
+/* ---------- serveur ---------- */
+const KO='Ça n’a pas marché. Réessaie dans un moment.',NET='Pas de réseau : réessaie quand tu es connecté.';
+const MSG={invalid_credentials:'E-mail ou mot de passe incorrect.',user_already_exists:'Il y a déjà un compte avec cet e-mail. Connecte-toi.',email_exists:'Il y a déjà un compte avec cet e-mail. Connecte-toi.',weak_password:'Mot de passe trop simple : choisis-en un plus long.',same_password:'C’est déjà ton mot de passe. Choisis-en un autre.',otp_expired:'Code incorrect ou trop ancien. Vérifie-le, ou demandes-en un autre.',email_address_invalid:'Cette adresse e-mail n’est pas valable.',validation_failed:'Vérifie ton adresse e-mail.',over_email_send_rate_limit:'Trop d’e-mails envoyés. Réessaie un peu plus tard.',over_request_rate_limit:'Trop d’essais. Attends quelques minutes.',email_address_not_authorized:'Les e-mails de Primus ne sont pas encore activés.',signup_disabled:'Les comptes ne sont pas encore ouverts.'};
+const why=e=>navigator.onLine===false?NET:MSG[e&&e.code]||e&&e.txt||KO;
+const dire=t=>Object.assign(new Error(t),{txt:t});
+/* un envoi coupé par la mise en veille du téléphone ne doit pas tout bloquer */
+const lent=p=>Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko(new Error('lent')),40000))]);
+async function call(path,body,tok,meth){const r=await lent(fetch(P.url+path,{method:meth||'POST',headers:{apikey:P.key,'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{})},body:JSON.stringify(body||{})}));
+ const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+ if(!r.ok)throw Object.assign(new Error('http '+r.status),{status:r.status,code:j&&(j.error_code||j.code)});return j}
+const auth=(p,b,tok,m)=>call('/auth/v1/'+p,b,tok,m);
+const ses=j=>{S.a=j.access_token;S.t=j.refresh_token;S.x=Date.now()+(j.expires_in||3600)*1000;S.m=j.user&&j.user.email||S.m;delete S.out;keep()};
+let rf=null;
+function token(){if(S.a&&Date.now()<S.x-60000)return Promise.resolve(S.a);if(!S.t)return Promise.reject(Object.assign(new Error('out'),{out:1}));
+ if(!rf){const t=S.t;rf=auth('token?grant_type=refresh_token',{refresh_token:t}).then(j=>{if(S.t!==t)throw new Error('change');ses(j);return S.a},e=>{if(S.t===t&&e.status>=400&&e.status<500&&e.status!==429){S.out=1;delete S.a;delete S.t;keep();e.out=1}throw e}).finally(()=>{rf=null})}return rf}
+const rpc=async(f,b)=>call('/rest/v1/rpc/'+f,b,await token());
+
+/* ---------- verrou des sujets privés ---------- */
+const gcm=k=>crypto.subtle.importKey('raw',k,'AES-GCM',false,['encrypt','decrypt']);
+async function lock(k,b){const iv=rnd(12),d=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await gcm(k),b)),o=new Uint8Array(12+d.length);o.set(iv);o.set(d,12);return b64(o)}
+const open=async(k,s)=>{const o=un64(s);return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:o.slice(0,12)},await gcm(k),o.slice(12)))};
+async function mdp(pw,sel){return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:sel,iterations:600000},await crypto.subtle.importKey('raw',enc.encode(pw.normalize('NFKC')),'PBKDF2',false,['deriveBits']),256))}
+const wrap=async(k,pw)=>{const sel=rnd(16);return b64(sel)+'.'+await lock(await mdp(pw,sel),k)};
+const unwrap=async(c,pw)=>{const [s,d]=c.split('.');return open(await mdp(pw,un64(s)),d)};
+const kid=async k=>hex(await crypto.subtle.digest('SHA-256',k)).slice(0,32);
+async function cle(pw){const k=rnd(32);return{k:b64(k),i:await kid(k),c:await wrap(k,pw)}}
+
+/* ce qui part : d lisible (le pilier Spiritualité y apparaît sans son nom), p verrouillé */
+function couper(){const d={...P.st()},p={};for(const x of PRIV)if(x in d){p[x]=d[x];delete d[x]}return{d:JSON.stringify(d).split(SPI).join(CACHE),p:JSON.stringify(p)}}
+/* recoller. Sans la clé : les sujets privés de cet appareil si c'est le même compte (gard), sinon vides */
+async function coller(r,gard){const o=JSON.parse(r.d.split(CACHE).join(SPI));if(!o||!o.sport||!o.days)throw new Error('illisible');
+ let p=null;if(r.priv&&S.k&&r.kid===S.i)try{p=JSON.parse(dec.decode(await open(un64(S.k),r.priv)))}catch(e){}
+ if(!p&&gard){p={};for(const x of PRIV)if(x in P.st())p[x]=P.st()[x]}return Object.assign(o,p||{})}
 
 const dev=()=>{const u=navigator.userAgent;return /iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':'Ordinateur'};
 /* le temps passé dans l'appli (st.use) bouge sans arrêt : il part avec le reste, mais ne déclenche pas d'envoi à lui seul */
 const print=async()=>hex(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify({...P.st(),use:0}))));
 const quand=at=>{const d=new Date(at),t=new Date(),h=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});return (d.toDateString()===t.toDateString()?'aujourd’hui':'le '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))+' à '+h};
-const NET='Pas de réseau : réessaie quand tu es connecté',KO='Ça n’a pas marché. Réessaie dans un moment.';
 
 /* envoyer. Rien n'est remplacé en ligne si un autre appareil a écrit entre-temps : on demande (S.cf). */
-async function push(o){o=o||{};if(!S.c||busy||!P.st().onb||(S.cf&&!o.force))return 'non';if(navigator.onLine===false)return 'net';
- busy=true;const c=S.c;let out='err';
+async function push(o){o=o||{};if(!S.m||S.out||S.w||busy||!P.st().onb||(S.cf&&!o.force))return 'non';if(navigator.onLine===false)return 'net';
+ busy=true;const m=S.m;let out='err';
  try{const h=await print();if(!o.now&&h===S.h)out='ok';
-  else{last=Date.now();const {k}=await keys(c),r=await rpc('sauv_put',{k,base:S.r||0,d:await lock(c,JSON.stringify(P.st())),nom:dev(),qui:S.q,force:!!o.force});
-   if(S.c!==c)out='non';
-   else if(r.ok){S.r=r.rev;S.at=r.at;S.h=h;delete S.cf;out='ok'}
+  else{last=Date.now();const c=couper(),r=await rpc('sauv_put',{base:S.r||0,d:c.d,priv:S.k?await lock(un64(S.k),enc.encode(c.p)):null,kid:S.k?S.i:null,cle:S.nc||null,nom:dev(),qui:S.q,force:!!o.force});
+   if(S.m!==m)out='non';
+   else if(r.ok){S.r=r.rev;S.at=r.at;S.h=h;delete S.cf;delete S.nc;out='ok'}
    else if(r.conflit){S.cf={nom:r.nom,at:r.at};out='conflit'}
-   else if(r.absente){unlink();out='absente'}
+   else if(r.verrou){S.out=1;out='out'}
    else out='pleine';keep()}
-  err=''}catch(e){err=KO}
+  err=''}catch(e){err=KO;if(e.out)out='out'}
  busy=false;return out}
-async function auto(){if(!S.c||S.cf||Date.now()-last<180000)return;const a=S.at,r=await push();if(r==='absente')P.toast('Ta sauvegarde en ligne a été supprimée depuis un autre appareil');if(S.at!==a||r==='conflit'||r==='absente')P.maj()}
+async function auto(){if(!S.m||S.cf||S.out||S.w||Date.now()-last<180000)return;const a=S.at,r=await push();if(S.at!==a||r==='conflit'||r==='out')P.maj()}
+/* mettre une sauvegarde sur cet appareil. Une ancienne version est renvoyée ensuite comme version du jour. */
+function put(x){S.r=x.rev;S.at=x.at;delete S.h;delete S.cf;delete S.w;keep();fermer();P.load(x.o)}
 
-async function get(c,old){const {k}=await keys(c),r=await rpc('sauv_get',{k,ancienne:!!old});return r&&{at:r.at,nom:r.nom,rev:r.rev,o:await unlock(c,r.d),c,old}}
-const why=e=>navigator.onLine===false?NET:e&&e.message==='vieux'?'Mets à jour ton téléphone pour lire cette sauvegarde':KO;
-/* mettre une sauvegarde sur ce téléphone. Une ancienne version est renvoyée tout de suite comme version du jour. */
-function put(x){S={q:S.q,c:x.c,r:x.rev,at:x.at,ok:1};keep();P.load(x.o)}
+/* juste après une connexion : ouvrir la clé, puis regarder ce qu'il y a en ligne */
+async function entrer(j,pw){const chg=S.m&&j.user&&j.user.email!==S.m;if(chg)unlink();
+ S.w=1;ses(j);
+ const r=await rpc('sauv_get',{ancienne:false});
+ if(!r||!r.kid){const n=await cle(pw);S.k=n.k;S.i=n.i;S.nc=n.c;delete S.v;keep();if(r)return choisir({...r,o:await coller(r)});
+  delete S.w;delete S.r;delete S.h;keep();if(!P.st().onb)return dit('Ton compte est prêt','Il n’y a pas encore de données dessus. Continue l’inscription : Primus les gardera au fur et à mesure.');
+  const o=await push({now:1});if(o!=='ok')return dit('Ton compte est prêt',o==='pleine'?'Mais il n’y a plus de place en ligne pour le moment. Primus réessaiera.':'Tes données partiront dès que le réseau le permet.');
+  return dit('C’est fait','Tes données sont à l’abri. Sur un autre appareil, connecte-toi avec le même e-mail et le même mot de passe.')}
+ const ferme=S.v;
+ let k=null;try{k=await unwrap(r.cle,pw)}catch(e){}
+ if(k){S.k=b64(k);S.i=r.kid;delete S.v;delete S.n}
+ else if(S.k&&S.i===r.kid)await rpc('sauv_cle',{kid:S.i,cle:await wrap(un64(S.k),pw)}); /* mot de passe changé, clé encore ici */
+ else{delete S.k;delete S.i;S.v=1;S.n=await cle(pw)}
+ keep();return choisir({...r,o:await coller(r),fus:ferme&&!S.v})}
+/* appareil vide : on remplit. Même version que la dernière fois : rien à choisir. Sinon on demande.
+   fus : les sujets privés viennent d'être rouverts ici, ils sont repris du compte dans tous les cas */
+const fusion=x=>{const o={...P.st()};for(const k of PRIV)if(k in x.o)o[k]=x.o[k];else delete o[k];return{...x,o}};
+function choisir(x){if(!P.st().onb)return put(x);if(S.r===x.rev&&S.h){if(x.fus)return put(fusion(x));delete S.w;keep();fermer();P.maj(1);P.toast('Te revoilà en ligne');return}
+ pend=x;delete S.w;S.cf={nom:x.nom,at:x.at};keep();voir('choix')}
 
-/* champ « Colle ta sauvegarde ou ton code » : renvoie true si c'était un code */
-function code(t){const c=read(t);if(!c)return false;if(busy)return true;if(navigator.onLine===false){P.toast(NET);return true}
- busy=true;P.toast('Je cherche ta sauvegarde…');
- get(c).then(x=>{if(!x)P.toast('Aucune sauvegarde avec ce code. Vérifie chaque lettre.');else if(P.st().onb){pend=x;P.maj(1)}else put(x)}).catch(e=>P.toast(why(e))).finally(()=>{busy=false});return true}
+/* ---------- écrans de connexion (par-dessus l'appli) ---------- */
+let el=null,F={m:'',pw:''};
+const mail=()=>`<label class="lab">E-mail<input id="cpM" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="120" value="${P.esc(F.m)}"></label>`;
+const pass=(l,n)=>`<label class="lab">${l}<input id="cpP" type="password" autocomplete="${n?'new':'current'}-password" required minlength="${n?8:1}" maxlength="72"></label>`;
+const chif=()=>`<label class="lab">Code reçu par e-mail<input id="cpC" inputmode="numeric" autocomplete="one-time-code" required maxlength="12" style="letter-spacing:.2em"></label>`;
+const lien=(a,t)=>`<button type="button" class="btn ghost wide" data-cp="${a}" style="margin-top:8px">${t}</button>`;
+const INFO=`<details class="nmore" style="margin-top:8px"><summary class="sm">Ce qui est gardé en ligne</summary><p class="mute sm">Ton e-mail et tes données Primus, en Europe (Francfort). Argent, Spiritualité et cycle sont verrouillés avant de partir : personne ne peut les lire, même pas Darius. Le reste (sport, sommeil, lecture, notes du jour…) sert seulement à te le rendre. Tout est effacé après 12 mois sans utiliser Primus, ou quand tu supprimes ton compte.</p></details>`;
+const E={
+ new:()=>['Crée ton compte','Change de téléphone ou passe sur ordinateur : tu retrouves tout.',mail()+pass('Mot de passe (8 caractères minimum)',1)+`<label class="row sm" style="gap:10px;justify-content:flex-start;align-items:flex-start;margin:12px 0"><input id="cpA" type="checkbox" required style="width:22px;min-height:22px;flex:none"> <span>J’accepte que Primus garde mes données en ligne, y compris Argent, Spiritualité et cycle, qui sont verrouillés.</span></label>`,'Créer mon compte',lien('in','J’ai déjà un compte')+INFO],
+ in:()=>['Connecte-toi','',mail()+pass('Mot de passe'),'Me connecter',lien('oubli','Mot de passe oublié')+lien('new','Créer un compte')],
+ code:()=>['Vérifie tes e-mails',`Un code part à ${P.esc(F.m)}. Regarde aussi dans les indésirables.`,chif(),'Valider',lien('renvoi','Renvoyer un code')],
+ oubli:()=>['Mot de passe oublié','Tu reçois un code pour en choisir un nouveau.',mail(),'Recevoir un code',lien('in','Retour')],
+ reset:()=>['Choisis un nouveau mot de passe',`Si un compte existe avec ${P.esc(F.m)}, un code vient de partir. Regarde aussi dans les indésirables.`,chif()+pass('Nouveau mot de passe (8 caractères minimum)',1),'Enregistrer',lien('oubli','Renvoyer un code')],
+ choix:()=>['Quelles données garder ?',`Ton compte contient une sauvegarde (${P.esc(pend.nom||'autre appareil')}, ${quand(pend.at)}). Cet appareil a aussi les siennes.`,'','',`<button type="button" class="btn wide" data-cp="la">Celles de mon compte</button>${lien('ici','Celles de cet appareil')}<p class="mute sm" style="margin-top:12px">Si tu as commencé sur l’ancien téléphone, choisis « mon compte ».</p>`],
+ dit:()=>[F.t,F.x,'','',`<button type="button" class="btn wide" data-cp="x" style="margin-top:8px">Continuer</button>`]};
+function voir(w,msg){F.w=w;if(!el){el=document.createElement('div');el.id='compte';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.style.cssText='position:fixed;inset:0;z-index:65;background:var(--bg);overflow-y:auto';document.body.append(el);
+  el.addEventListener('submit',e=>{e.preventDefault();envoi()});el.addEventListener('click',e=>{const b=e.target.closest('[data-cp]');if(b&&!F.on)clic(b.dataset.cp)})}
+ const [t,x,ch,ok,bas]=E[w]();
+ el.innerHTML=`<div style="max-width:440px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 22px 40px">${w==='choix'||w==='dit'?'<div style="height:40px"></div>':`<div style="display:flex;justify-content:flex-end"><button type="button" class="ib" data-cp="x" aria-label="Fermer">✕</button></div>`}<h1 id="cpT" style="margin:12px 0 8px">${t}</h1>${x?`<p class="mute">${x}</p>`:''}<form style="margin-top:16px">${ch}<p id="cpE" role="alert" class="sm" style="color:var(--bad);min-height:20px;margin:8px 0">${msg||''}</p>${ok?`<button class="btn wide" type="submit">${ok}</button>`:''}</form>${bas}</div>`;
+ el.setAttribute('aria-labelledby','cpT');el.scrollTop=0}
+function fermer(){if(el)el.remove();el=null;F={m:F.m,pw:''}}
+const dit=(t,x)=>{F.t=t;F.x=x;voir('dit');P.maj(1)};
+const val=i=>{const x=el&&el.querySelector('#'+i);return x?x.value:''};
+async function faire(f){if(F.on)return;if(navigator.onLine===false){el.querySelector('#cpE').textContent=NET;return}
+ F.on=1;const b=el.querySelector('[type=submit]'),t=b&&b.textContent;if(b){b.disabled=true;b.textContent='Un instant…'}el.querySelector('#cpE').textContent='';
+ try{await f()}catch(e){if(S.w){/* connexion faite mais données pas lues : on n'envoie rien, il suffit de se reconnecter */S.out=1;delete S.w;keep()}
+  const z=el&&el.querySelector('#cpE');if(z)z.textContent=why(e)}
+ F.on=0;if(b&&b.isConnected){b.disabled=false;b.textContent=t}}
+function envoi(){const w=F.w;if(el.querySelector('#cpM'))F.m=val('cpM').trim().toLowerCase();if(el.querySelector('#cpP'))F.pw=val('cpP');const c=val('cpC').replace(/\s/g,'');
+ faire(async()=>{
+ if(w==='new'){const j=await auth('signup',{email:F.m,password:F.pw});if(j.access_token)return entrer(j,F.pw);
+  if(j.identities&&!j.identities.length)return voir('in',MSG.user_already_exists);return voir('code')}
+ if(w==='in'){let j;try{j=await auth('token?grant_type=password',{email:F.m,password:F.pw})}catch(e){if(e.code!=='email_not_confirmed')throw e;await auth('resend',{type:'signup',email:F.m});return voir('code')}return entrer(j,F.pw)}
+ if(w==='code'){const j=await auth('verify',{type:'signup',email:F.m,token:c});return F.pw?entrer(j,F.pw):voir('in','Ton e-mail est vérifié. Connecte-toi.')}
+ if(w==='oubli'){await auth('recover',{email:F.m});return voir('reset')}
+ if(w==='reset'){/* le code ne sert qu'une fois : si le mot de passe est refusé ensuite, on garde la connexion ouverte */
+  if(!F.j||F.jm!==F.m){F.j=await auth('verify',{type:'recovery',email:F.m,token:c});F.jm=F.m}
+  try{await auth('user',{password:F.pw},F.j.access_token,'PUT')}catch(e){if(e.code!=='same_password')throw e}
+  const j=F.j;F.j=null;return entrer(j,F.pw)}})}
+function clic(a){if(a==='x'){fermer();P.maj(1)}
+ else if(a==='renvoi')faire(async()=>{await auth('resend',{type:'signup',email:F.m});el.querySelector('#cpE').textContent='Un nouveau code est parti.'});
+ else if(a==='la'){const x=pend;pend=null;put(x)}
+ else if(a==='ici'&&pend.fus){const x=pend;pend=null;put(fusion(x))}
+ else if(a==='ici')faire(async()=>{S.r=pend.rev;const r=await push({now:1,force:1});if(r!=='ok')throw dire(KO);pend=null;dit('C’est fait','Ton compte garde maintenant les données de cet appareil.')});
+ else{const m=val('cpM');if(m)F.m=m.trim();voir(a)}}
 
+/* ---------- Réglages > Compte, et accueil ---------- */
 const btn=(a,t,c,m)=>`<button class="btn ${c||''}" data-act="${a}"${m?` style="margin-top:${m}px"`:''}>${t}</button>`;
-const INFO=`<details class="nmore" style="margin-top:8px"><summary class="sm">Ce qui est envoyé</summary><p class="mute sm">Toutes tes données Primus, verrouillées sur ton téléphone avant l’envoi. Sans ton code, personne ne peut les lire, même pas Darius. Elles sont gardées en Europe (Francfort), et effacées après 12 mois sans utiliser Primus. Tu peux les supprimer quand tu veux.</p></details>`;
-const codeBox=()=>`<p class="sm" style="margin:10px 0 6px">Ton code personnel</p><p id="sauvCode" style="font:700 19px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.03em;text-align:center;padding:12px 4px;border:1px solid var(--line);border-radius:12px;-webkit-user-select:all;user-select:all">${show(S.c)}</p><div class="acts" style="margin-top:10px">${btn('sauvCopy','Copier','sm')}${navigator.share?btn('sauvShare','Me l’envoyer','sm ghost'):''}</div>`;
-const conflit=()=>`<h3>Deux versions de tes données</h3><p class="mute sm">Une version plus récente vient d’un autre appareil (${P.esc(S.cf.nom||'inconnu')}, ${quand(S.cf.at)}). Laquelle veux-tu garder ?</p><div class="acts" style="margin-top:10px">${btn('sauvLa','Garder l’autre','sm')}${btn('sauvIci','Garder celle d’ici','sm ghost')}</div>`;
-const noter=()=>`<h3>Note ton code</h3><p class="mute sm">Il ouvre ta sauvegarde sur un autre téléphone. Garde-le hors de celui-ci : si tu perds les deux, personne ne peut te le redonner.</p>${codeBox()}<button class="btn wide ghost" data-act="sauvOk" style="margin-top:10px">C’est noté</button>`;
-/* dans Réglages > Sauvegarde */
+const conflit=()=>`<h3 style="margin-top:8px">Deux versions de tes données</h3><p class="mute sm">Une version plus récente vient d’un autre appareil (${P.esc(S.cf.nom||'inconnu')}, ${quand(S.cf.at)}). Laquelle veux-tu garder ?</p><div class="acts" style="margin-top:10px">${btn('sauvLa','Garder l’autre','sm')}${btn('sauvIci','Garder celle d’ici','sm ghost')}</div>`;
+const dehors=()=>`<h3 style="margin-top:8px">Reconnecte-toi</h3><p class="mute sm">Tes données restent sur cet appareil, mais elles ne sont plus sauvegardées en ligne.</p>${btn('sauvIn','Me reconnecter','wide',10)}`;
 function box(){
- if(pend)return `<div style="margin-top:8px"><p class="sm">Sauvegarde trouvée : <b>${P.esc(pend.o.user&&pend.o.user.f||'')}</b>, ${quand(pend.at)}. Elle remplacera ce qu’il y a sur ce téléphone.</p><div class="acts" style="margin-top:10px">${btn('sauvPend','Remplacer','sm')}${btn('sauvNon','Annuler','sm ghost')}</div></div>`;
- if(!S.c)return `<p class="mute sm" style="margin-top:8px">Si tu changes de téléphone, tu retrouves tout avec un code. Sans e-mail.</p>${btn('sauvOn','Activer la sauvegarde en ligne','wide',10)}${INFO}`;
- if(S.cf)return `<div style="margin-top:8px">${conflit()}</div>`;
- if(!S.ok)return `<div style="margin-top:8px">${noter()}</div>${INFO}`;
- return `<p class="sm" style="margin-top:8px">✓ Sauvegardé ${quand(S.at)}.</p>${err?`<p class="mute sm">Le dernier envoi n’a pas marché. Primus réessaie tout seul.</p>`:''}${vu?codeBox():btn('sauvVu','Voir mon code','ghost wide',10)}
-<details class="nmore" style="margin-top:8px"><summary class="sm">Autres options</summary><div class="acts" style="margin-top:8px">${btn('sauvNow','Sauvegarder maintenant','sm ghost')}${btn('sauvOld','Revenir à la version d’avant','sm ghost')}</div><button class="btn danger wide sm" data-act="sauvDel" style="margin-top:12px">${arm?'Sûr ? Elle sera effacée pour toujours':'Supprimer ma sauvegarde en ligne'}</button><p class="mute sm" style="margin-top:6px">Tes données restent sur ce téléphone.</p></details>${INFO}`}
+ if(!S.m)return `<p class="mute sm" style="margin-top:8px">Change de téléphone ou passe sur ordinateur : tu retrouves tout.</p>${btn('sauvNew','Créer mon compte','wide',10)}${btn('sauvIn','J’ai déjà un compte','wide ghost',8)}${INFO}`;
+ const tete=`<p class="sm" style="margin-top:8px;overflow-wrap:anywhere"><b>${P.esc(S.m)}</b></p>`;
+ if(S.out)return tete+dehors();if(S.cf)return tete+conflit();
+ if(pend)return `${tete}<p class="sm" style="margin-top:8px">Version d’avant : ${quand(pend.at)}. Elle remplacera ce qu’il y a sur cet appareil.</p><div class="acts" style="margin-top:10px">${btn('sauvPend','Remplacer','sm')}${btn('sauvNon','Annuler','sm ghost')}</div>`;
+ return `${tete}<p class="sm">${S.at?'✓ Sauvegardé '+quand(S.at)+'.':'Sauvegarde en attente du réseau.'}</p>${err?'<p class="mute sm">Le dernier envoi n’a pas marché. Primus réessaie tout seul.</p>':''}
+${S.v?`<h3 style="margin-top:14px">Argent, Spiritualité et cycle sont fermés</h3><p class="mute sm">Ton mot de passe a changé. Sur l’appareil où ils sont encore : Autres options, puis « Mon mot de passe a changé ». Ensuite, touche « Rouvrir » ici. Tu n’as plus cet appareil ? Repars de zéro pour ces trois sujets.</p><div class="acts" style="margin-top:8px">${btn('sauvIn','Rouvrir','sm')}${btn('sauvZero',arm==='zero'?'Sûr ? Les anciens seront perdus':'Repartir de zéro','sm ghost')}</div>`:''}
+<details class="nmore" style="margin-top:8px"><summary class="sm">Autres options</summary><div class="acts" style="margin-top:8px">${btn('sauvNow','Sauvegarder maintenant','sm ghost')}${btn('sauvOld','Revenir à la version d’avant','sm ghost')}</div><div class="acts" style="margin-top:8px">${btn('sauvMdp','Changer de mot de passe','sm ghost')}${btn('sauvIn','Mon mot de passe a changé','sm ghost')}</div>${btn('sauvBye','Me déconnecter','sm ghost wide',8)}${btn('sauvDel',arm==='del'?'Sûr ? Le compte sera effacé pour toujours':'Supprimer mon compte','danger wide sm',12)}<p class="mute sm" style="margin-top:6px">Tes données restent sur cet appareil dans tous les cas.</p></details>${INFO}`}
 /* sur l'accueil : seulement s'il y a quelque chose à faire */
-function home(){if(S.c&&S.cf)return `<section class="card" style="border-color:var(--acc)">${conflit()}</section>`;
- if(S.c&&!S.ok)return `<section class="card" style="border-color:var(--acc)">${noter()}</section>`;return ''}
-const offer=()=>S.c?'':`<section class="card"><h3>Mets tes données à l’abri</h3><p class="mute sm">Si tu changes de téléphone, tu retrouves tout avec un code. Sans e-mail.</p><div class="acts" style="margin-top:10px">${btn('sauvOn','Activer','sm')}${btn('bkLater','Plus tard','ghost sm')}</div>${INFO}</section>`;
+const home=()=>S.m&&!S.w&&(S.out||S.cf)?`<section class="card" style="border-color:var(--acc)">${S.out?dehors():conflit()}</section>`:'';
+const offer=()=>S.m?'':`<section class="card"><h3>Mets tes données à l’abri</h3><p class="mute sm">Avec un compte, tu retrouves tout si tu changes de téléphone.</p><div class="acts" style="margin-top:10px">${btn('sauvNew','Créer mon compte','sm')}${btn('bkLater','Plus tard','ghost sm')}</div></section>`;
 
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-act^=sauv]');if(!b||b.disabled)return;const a=b.dataset.act;
- if(a!=='sauvDel')arm=false;
+ if(a!=='sauvDel'&&a!=='sauvZero')arm=false;
  const net=()=>{if(navigator.onLine===false){P.toast(NET);return false}if(busy){P.toast('Un instant, un envoi est en cours');return false}return true};
- const txt=()=>'Mon code de sauvegarde Primus : '+show(S.c);
  switch(a){
- case 'sauvOn':{if(!net()||S.c)break;b.disabled=true;S.c=newCode();S.r=0;const r=await push({now:1});if(r!=='ok'){unlink();P.toast(r==='pleine'?'Plus de place pour le moment. Réessaie plus tard.':KO)}P.maj(1);break}
- case 'sauvOk':S.ok=1;keep();P.maj(1);P.toast('Tes données sont à l’abri');break;
- case 'sauvVu':vu=true;P.maj(1);break;
- case 'sauvCopy':navigator.clipboard.writeText(show(S.c)).then(()=>P.toast('Code copié : colle-le dans tes notes'),()=>P.toast('Appuie longtemps sur le code pour le copier'));break;
- case 'sauvShare':navigator.share({text:txt()}).catch(()=>{});break;
- case 'sauvNow':{if(!net())break;b.disabled=true;const r=await push({now:1});P.maj(1);P.toast(r==='ok'?'Sauvegardé':r==='conflit'?'Un autre appareil a une version plus récente':r==='absente'?'Cette sauvegarde a été supprimée':KO);break}
- case 'sauvLa':case 'sauvOld':{if(!net())break;b.disabled=true;busy=true;const c=S.c;try{const x=await get(c,a==='sauvOld');if(!x)P.toast(a==='sauvOld'?'Pas encore de version d’avant':'Cette sauvegarde a été supprimée');else if(a==='sauvLa')put(x);else pend=x}catch(er){P.toast(why(er))}busy=false;P.maj(1);break}
- case 'sauvIci':{if(!net())break;b.disabled=true;const r=await push({now:1,force:1});P.maj(1);P.toast(r==='ok'?'C’est fait : la version d’ici est gardée':KO);break}
+ case 'sauvNew':voir('new');break;
+ case 'sauvIn':F.m=S.m||F.m;voir('in');break;
+ case 'sauvMdp':F.m=S.m;voir('oubli');break;
+ case 'sauvNow':{if(!net())break;b.disabled=true;const r=await push({now:1});P.maj(1);P.toast(r==='ok'?'Sauvegardé':r==='conflit'?'Un autre appareil a une version plus récente':r==='out'?'Reconnecte-toi d’abord':KO);break}
+ case 'sauvLa':case 'sauvOld':{if(!net())break;b.disabled=true;busy=true;try{const r=await rpc('sauv_get',{ancienne:a==='sauvOld'});
+   if(!r)P.toast(a==='sauvOld'?'Pas encore de version d’avant':'Il n’y a plus de sauvegarde en ligne');
+   else if(a==='sauvLa'&&!S.v&&r.kid!==S.i){S.out=1;keep()}
+   else{const x={...r,o:await coller(r,1)};if(a==='sauvLa')put(x);else pend=x}}catch(er){P.toast(why(er))}busy=false;P.maj(1);break}
+ case 'sauvIci':{if(!net())break;b.disabled=true;const r=await push({now:1,force:1});P.maj(1);P.toast(r==='ok'?'C’est fait : la version d’ici est gardée':r==='out'?'Reconnecte-toi d’abord':KO);break}
  case 'sauvPend':{const x=pend;pend=null;if(x)put(x);break}
  case 'sauvNon':pend=null;P.maj(1);break;
- case 'sauvDel':if(!arm){arm=true;P.maj(1);break}if(!net())break;b.disabled=true;busy=true;try{await rpc('sauv_del',{k:(await keys(S.c)).k});unlink();P.toast('Sauvegarde en ligne supprimée')}catch(er){P.toast(KO)}busy=false;arm=false;P.maj(1);break}});
+ case 'sauvZero':{if(arm!=='zero'){arm='zero';P.maj(1);break}arm=false;if(!net()||!S.n)break;b.disabled=true;const n=S.n;S.k=n.k;S.i=n.i;S.nc=n.c;const r=await push({now:1});if(r==='ok'){delete S.v;delete S.n;keep();P.toast('C’est reparti : ces trois sujets sont de nouveau sauvegardés')}else{delete S.k;delete S.i;delete S.nc;keep();if(r!=='conflit')P.toast(KO)}P.maj(1);break}
+ case 'sauvBye':{if(!net())break;b.disabled=true;const r=await push();if(r==='err'||r==='pleine'){P.toast('Dernière sauvegarde impossible. Réessaie dans un moment.');P.maj(1);break}
+  try{await auth('logout?scope=local',{},await token())}catch(er){}unlink();P.maj(1);P.toast('Tu n’es plus connecté·e. Tes données restent ici.');break}
+ case 'sauvDel':{if(arm!=='del'){arm='del';P.maj(1);break}arm=false;if(!net())break;b.disabled=true;busy=true;try{await rpc('compte_suppr',{});unlink();P.toast('Ton compte est supprimé')}catch(er){P.toast(er.out?'Reconnecte-toi d’abord':KO)}busy=false;P.maj(1);break}}});
 
-window.SAUV={box,home,offer,code,on:()=>!!S.c,unlink};
+window.SAUV={box,home,offer,on:()=>!!S.m,unlink,login:()=>voir('in')};
+if(S.w){S.w=0;S.out=1;keep()} /* connexion interrompue avant la fin : on redemande, sans rien envoyer */
 setInterval(()=>{if(!document.hidden)auto()},30000);
 /* en quittant l'appli : dernier envoi s'il y a du nouveau ; en revenant : même chose */
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push();else auto()});

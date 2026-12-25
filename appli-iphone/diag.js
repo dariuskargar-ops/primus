@@ -4,21 +4,22 @@
 (() => {
   document.head.insertAdjacentHTML('beforeend', '<style>#bgfx,#bgfx::before,#bgfx::after{animation:none!important}</style>'); // la machine d'essai dessine lentement
   const dis = t => console.log('DIAG ' + t), pause = ms => new Promise(r => setTimeout(r, ms));
+  const note = t => { dis(t); localStorage.diag = (localStorage.diag || '') + new Date().toISOString().slice(11, 19) + ' ' + t + ' | ' }; // relu à la réouverture : le journal du 1er lancement n'est pas gardé
   const visible = e => e.offsetParent && e.getBoundingClientRect().height > 0;
-  const touche = async texte => {
-    for (let i = 0; i < 40; i++) {
-      const b = [...document.querySelectorAll('button')].filter(e => visible(e) && e.innerText.includes(texte)).pop();
-      if (b) { b.click(); dis('touche « ' + texte + ' »'); return pause(1200) }
-      await pause(500);
-    }
-    dis('RATE bouton introuvable : ' + texte);
-  };
   const controle = async (nom, f) => { let v; try { v = await f() } catch (e) { v = 'erreur ' + (e && e.message || e) } dis((v === true ? 'OK ' : 'RATE ') + nom + (v === true ? '' : ' : ' + v)) };
 
+  // De l'écran du dessus à celui du dessous. Reprend où on en était si l'iPhone simulé, très lent, recharge la page en route.
+  const ETAPES = ['J’accepte', 'Oui, active', 'Plus tard', 'C’est mon choix', 'C’est parti', 'Continuer'];
   const inscription = async () => {
     await pause(3000);
-    $('#of').value = 'Essai';
-    for (const t of ['Continuer', 'Continuer', 'C’est parti', 'J’accepte', 'C’est mon choix', 'Plus tard', 'Oui, active']) await touche(t);
+    for (let i = 0; i < 150 && !NT().on; i++) {
+      const tous = [...document.querySelectorAll('button')].filter(visible);
+      const t = ETAPES.find(t => tous.some(b => b.innerText.includes(t)));
+      if ($('#of') && !$('#of').value) $('#of').value = 'Essai';
+      if (t) { tous.filter(b => b.innerText.includes(t)).pop().click(); note('touche « ' + t + ' »') }
+      if (t === 'Oui, active') return;
+      await pause(1500);
+    }
   };
 
   const verification = async () => {
@@ -58,5 +59,7 @@
     }
     dis('FIN');
   };
-  (st.onb ? verification : inscription)();
+  dis('avant : ' + (localStorage.diag || 'rien'));
+  note('ouverture');
+  (st.onb && st.cons && NT().on ? verification : inscription)();
 })();

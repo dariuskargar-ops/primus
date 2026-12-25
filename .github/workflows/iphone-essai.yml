@@ -52,7 +52,7 @@ jobs:
             xcrun simctl launch --console-pty "$ID" com.dariuskargar.primus -AppleLanguages "(fr)" -AppleLocale fr_FR > appli.log 2>&1 &
             for i in $(seq 1 150); do
               sleep 2
-              for e in $(grep -o 'ECRAN [a-z]*' appli.log | tail -1 | cut -d' ' -f2); do [ -f "captures/$e.png" ] || xcrun simctl io "$ID" screenshot "captures/$e.png" >/dev/null 2>&1; done
+              for e in $(grep -o 'ECRAN [a-z]*' appli.log | tail -1 | cut -d' ' -f2); do [ -f "captures/$e.png" ] || xcrun simctl io "$ID" screenshot "captures/$e.png" >/dev/null 2>&1 || true; done
               grep -q 'DIAG FIN\|failed to launch' appli.log && break
             done
             grep -q 'failed to launch' appli.log || break # l'iPhone simulé refuse parfois d'ouvrir une appli tant qu'il démarre

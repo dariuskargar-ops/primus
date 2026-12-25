@@ -2037,9 +2037,11 @@ function cookWeek(d=dk()){const m=monday(d);let n=0;for(let x=m;x<=d;x=addDays(x
    st.cfg = réglages au début du jour, st.wcfg = objectifs au début de la semaine, st.mcfg = budget au début du mois. */
 const ANTI='2026-12-08',antiOn=d=>d>=ANTI;
 const moneyFree=d=>!st.money.from||dayDiff(st.money.from,d)<3;
-const antiLock=()=>antiOn(dk())&&st.start!==dk();
+/* jour libre : l'inscription, et le jour où Premium à vie s'active (st.vipD). Tous les réglages y comptent tout de suite. */
+const dayFree=d=>st.start===d||st.vipD===d;
+const antiLock=()=>antiOn(dk())&&!dayFree(dk());
 function cfgSnap(t){return {d:t,p:st.pillars.slice(),sg:st.sleep.goal,sb:st.sleep.bed,lu:lMin()?'m':'p',lg:lG(),pc:st.custom?st.custom.c.map(x=>x.t):[],sp:st.spi.path?spItems(t).map(z=>z[0]):[]}}
-function cfgRoll(){const t=dk(),free=st.start===t||!antiOn(t);let ch=0;const set=(k,v)=>{if(JSON.stringify(st[k])!==JSON.stringify(v)){st[k]=v;ch=1}};
+function cfgRoll(){const t=dk();let ch=0;if(st.vip&&!st.vipD){st.vipD=t;ch=1}const free=dayFree(t)||!antiOn(t);const set=(k,v)=>{if(JSON.stringify(st[k])!==JSON.stringify(v)){st[k]=v;ch=1}};
 if(antiOn(t)&&!st.mig7){st.mig7=1;if(st.sleep.goal<7)st.sleep.goal=7;ch=1}
 if(free||!st.cfg||st.cfg.d!==t)set('cfg',cfgSnap(t));
 /* 09/12 : changer de piliers compte tout de suite (demande des testeurs) : on peut en essayer un autre puis revenir sans pénalité. Les jours passés restent figés (st.snap). */
@@ -2047,8 +2049,8 @@ else if((st.cfg.p||[]).join()!==st.pillars.join()){st.cfg.p=st.pillars.slice();c
 const m=monday(t);if(free||!st.wcfg||st.wcfg.m!==m)set('wcfg',{m,s:st.sport.goal,f:fGoal(),r:st.lect.prof?lWk():0});{const o=lEff(t),k=o.n>=o.g?1:0,K=st.lect.ok||(st.lect.ok={});if(!st.lect.okI){st.lect.okI=1;ch=1;/* jours de la semaine lus avant la mise à jour */for(let x=m;x<t;x=addDays(x,1))if(!(x in K)&&lN(x)>=lG())K[x]=1}if((K[t]||0)!==k){K[t]=k;ch=1}Object.keys(K).forEach(x=>{if(x<addDays(m,-7)){delete K[x];ch=1}})}
 const mo=t.slice(0,7);if(free||moneyFree(t)||!st.mcfg||st.mcfg.m!==mo)set('mcfg',{m:mo,b:st.money.monthly||0});
 return ch}
-const cfgT=d=>antiOn(d)&&st.cfg&&st.cfg.d===d&&st.start!==d?st.cfg:null;
-const wk0=d=>antiOn(d)&&st.wcfg&&st.wcfg.m===monday(d)&&st.start!==d?st.wcfg:null;
+const cfgT=d=>antiOn(d)&&st.cfg&&st.cfg.d===d&&!dayFree(d)?st.cfg:null;
+const wk0=d=>antiOn(d)&&st.wcfg&&st.wcfg.m===monday(d)&&!dayFree(d)?st.wcfg:null;
 function gW(d){const w=wk0(d);return w?Math.max(st.sport.goal,w.s||0):st.sport.goal}
 function gF(d){const w=wk0(d);return w?Math.max(fGoal(),w.f||0):fGoal()}
 /* Cuisine : jours comptés plafonnés à l’objectif de la semaine ; plats maison « libres » = la moitié de l’objectif au plus (arrondi au-dessus), le reste en recettes Primus */

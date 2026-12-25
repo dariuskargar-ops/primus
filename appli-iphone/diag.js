@@ -2,6 +2,7 @@
    1re ouverture : fait l'inscription toute seule et demande les rappels (ParcoursTests.swift répond « Autoriser »).
    Ouvertures suivantes : vérifie que tout est resté, puis montre les écrans un par un. Résultats dans le journal, lignes « DIAG ». */
 (() => {
+  document.head.insertAdjacentHTML('beforeend', '<style>#bgfx,#bgfx::before,#bgfx::after{animation:none!important}</style>'); // la machine d'essai dessine lentement
   const dis = t => console.log('DIAG ' + t), pause = ms => new Promise(r => setTimeout(r, ms));
   const visible = e => e.offsetParent && e.getBoundingClientRect().height > 0;
   const touche = async texte => {

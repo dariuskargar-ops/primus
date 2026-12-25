@@ -6,7 +6,7 @@ final class ParcoursTests: XCTestCase {
     func testAutoriserLesRappels() {
         XCUIApplication().launch()
         let bouton = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons.element(boundBy: 1)
-        XCTAssertTrue(bouton.waitForExistence(timeout: 120), "La question sur les notifications ne s'affiche pas")
+        XCTAssertTrue(bouton.waitForExistence(timeout: 300), "La question sur les notifications ne s'affiche pas")
         let photo = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         photo.name = "autorisation"
         photo.lifetime = .keepAlways

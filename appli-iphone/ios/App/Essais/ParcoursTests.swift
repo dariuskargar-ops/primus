@@ -16,8 +16,18 @@ final class ParcoursTests: XCTestCase {
 
     func touche(_ texte: String, attente: TimeInterval = 40) {
         let b = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", texte)).firstMatch
-        XCTAssertTrue(b.waitForExistence(timeout: attente), "Bouton introuvable : \(texte)")
+        let ok = b.waitForExistence(timeout: attente)
+        if !ok { photo("echec"); print("BOUTONS", app.webViews.buttons.allElementsBoundByIndex.map(\.label).joined(separator: " | ").prefix(3000)) }
+        XCTAssertTrue(ok, "Bouton introuvable : \(texte)")
         b.tap()
+    }
+
+    /// Attend qu'un texte s'affiche. Sinon, une photo montre où l'appli est restée.
+    func ecran(_ texte: String) {
+        let e = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", texte)).firstMatch
+        let ok = e.waitForExistence(timeout: 40)
+        if !ok { photo("echec") }
+        XCTAssertTrue(ok, "Texte introuvable : \(texte)")
     }
 
     /// Attend que le bandeau de contrôle contienne ce texte.
@@ -26,6 +36,7 @@ final class ParcoursTests: XCTestCase {
         let ok = t.waitForExistence(timeout: attente)
         let vu = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "DIAG")).firstMatch
         print("CONTROLE \(texte) :", vu.exists ? vu.label : "aucun bandeau")
+        if !ok { photo("echec") }
         XCTAssertTrue(ok, "Contrôle raté : \(texte)")
     }
 
@@ -37,7 +48,9 @@ final class ParcoursTests: XCTestCase {
         prenom.tap()
         prenom.typeText("Essai\n")
         touche("Continuer")
+        ecran("Choisis tes 3 piliers")
         touche("Continuer")
+        ecran("C’est parti")
         touche("C’est parti")
         touche("J’accepte")
         touche("C’est mon choix")

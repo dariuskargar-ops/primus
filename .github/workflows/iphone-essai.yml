@@ -26,31 +26,46 @@ jobs:
       - run: node preparer.mjs --essai && npx cap sync ios
       - name: Télécharger les briques natives
         run: for i in 1 2 3; do xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App -clonedSourcePackagesDirPath briques -disablePackageRepositoryCache && exit 0; sleep 5; done; exit 1
-      - name: Allumer l'iPhone simulé
+      - name: Construire
+        timeout-minutes: 20
         run: |
+          set -o pipefail
           xcodebuild -version
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
           echo "ID=$ID" >> "$GITHUB_ENV"
-          xcrun simctl boot "$ID"
-      - name: Construire
-        run: |
-          set -o pipefail
           xcodebuild build-for-testing -project ios/App/App.xcodeproj -scheme App -destination "id=$ID" -derivedDataPath build -clonedSourcePackagesDirPath briques -disableAutomaticPackageResolution CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*App/App|BUILD"
-      - name: Parcours sur l'iPhone simulé
+      - name: Allumer l'iPhone simulé
+        timeout-minutes: 8
+        run: xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" | tail -2
+      - name: Première ouverture, inscription et rappels
+        timeout-minutes: 10
         run: |
           set -o pipefail
-          xcrun simctl bootstatus "$ID" # attend que l'iPhone ait fini de démarrer
-          xcodebuild test-without-building -project ios/App/App.xcodeproj -scheme App -destination "id=$ID" -resultBundlePath essai.xcresult -derivedDataPath build -clonedSourcePackagesDirPath briques -disableAutomaticPackageResolution 2>&1 | tee -a xcodebuild.log | grep -E "error:|CONTROLE|BOUTONS|Test Case|TEST"
-      - name: Captures d'écran
-        if: always()
+          xcodebuild test-without-building -project ios/App/App.xcodeproj -scheme App -destination "id=$ID" -resultBundlePath essai.xcresult -derivedDataPath build -clonedSourcePackagesDirPath briques -disableAutomaticPackageResolution 2>&1 | tee -a xcodebuild.log | grep -E "error:|Test Case|TEST"
+      - name: Réouverture, contrôles et captures
+        if: success() || failure()
+        timeout-minutes: 6
         run: |
-          xcrun xcresulttool export attachments --path essai.xcresult --output-path captures || true
-          tail -c 200000 xcodebuild.log > captures/journal.txt || true
-          # les captures en petit dans le journal, pour les voir sans télécharger l'archive
-          for f in captures/*.png; do sips -Z 1100 -s format jpeg -s formatOptions 45 "$f" --out p.jpg >/dev/null && base64 -i p.jpg | tr -d '\n' | fold -w 4000 | sed "s/^/CAPTURE $(basename "$f") /"; done || true
-          python3 -c "import json;[print('NOM',a['exportedFileName'],a['suggestedHumanReadableName']) for t in json.load(open('captures/manifest.json')) for a in t['attachments']]" || true
+          mkdir -p captures
+          xcrun simctl terminate "$ID" com.dariuskargar.primus || true
+          xcrun simctl launch --console-pty "$ID" com.dariuskargar.primus > appli.log 2>&1 &
+          for i in $(seq 1 100); do
+            sleep 2
+            for e in $(grep -o 'ECRAN [a-z]*' appli.log | cut -d' ' -f2); do [ -f "captures/$e.png" ] || xcrun simctl io "$ID" screenshot "captures/$e.png" >/dev/null 2>&1; done
+            grep -q 'DIAG FIN' appli.log && break
+          done
+          grep DIAG appli.log || tail -c 3000 appli.log
+          grep -q 'DIAG FIN' appli.log && ! grep -q 'DIAG RATE' appli.log
+      - name: Captures dans le journal
+        if: always()
+        timeout-minutes: 4
+        run: |
+          xcrun xcresulttool export attachments --path essai.xcresult --output-path captures/test || true
+          # en petit et en texte, pour les voir sans télécharger l'archive
+          for f in captures/*.png captures/test/*.png; do [ -f "$f" ] || continue; sips -Z 1300 -s format jpeg -s formatOptions 55 "$f" --out p.jpg >/dev/null; base64 -i p.jpg | tr -d '\n' | fold -w 4000 | sed "s/^/CAPTURE $(basename "$f") /"; done
       - uses: actions/upload-artifact@v4
         if: always()
+        timeout-minutes: 4
         with:
           name: captures
           path: appli-iphone/captures

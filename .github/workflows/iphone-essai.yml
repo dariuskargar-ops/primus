@@ -13,7 +13,7 @@ concurrency:
 jobs:
   essai:
     runs-on: macos-26-intel # les machines « arm64 » et macos-15 ne sont jamais attribuées en décembre 2026
-    timeout-minutes: 45
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: appli-iphone
@@ -33,11 +33,13 @@ jobs:
           xcodebuild -version
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'] == 'iPhone 17'][-1])")
           echo "ID=$ID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$ID" # il finit de démarrer pendant la fabrication
           xcodebuild build-for-testing -project ios/App/App.xcodeproj -scheme App -destination "id=$ID" -derivedDataPath build -clonedSourcePackagesDirPath briques -disableAutomaticPackageResolution CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*App/App|BUILD"
       - name: Première ouverture, inscription et rappels
-        timeout-minutes: 15 # la machine est lente
+        timeout-minutes: 25 # la machine est lente, plus ou moins selon les fois
         run: |
           set -o pipefail
+          xcrun simctl bootstatus "$ID" | tail -1
           xcodebuild test-without-building -project ios/App/App.xcodeproj -scheme App -destination "id=$ID" -resultBundlePath essai.xcresult -derivedDataPath build -clonedSourcePackagesDirPath briques -disableAutomaticPackageResolution 2>&1 | tee -a xcodebuild.log | grep -E "error:|Test Case|TEST" || { tail -60 xcodebuild.log; exit 1; }
       - name: Réouverture, contrôles et captures
         if: success() || failure()

@@ -1,7 +1,7 @@
 /* Lire des livres entiers dans Primus (onglet Lecture).
    Chargé seulement quand l'onglet Lecture s'ouvre (voir lLire() dans index.html). Un livre se télécharge quand on l'ouvre.
    Tout vit dans des « shadow roots » : ces styles ne touchent pas l'appli, et l'appli ne touche pas au texte des livres.
-   window.LIRE = le pont avec l'appli : { lect(), save(), render(), day(), son(id, détail), toast(msg), pause(), shelf(), finish(), wake() }
+   window.LIRE = le pont avec l'appli : { lect(), save(), render(), day(), son(id, détail), toast(msg), pause(), shelf(), finish(), retirer(livre), wake() }
    Données, dans st.lect.lire : pos = où on en est dans chaque livre (en signes), fs/ton/font = réglages, r/ms = reste de page et de minute. */
 (()=>{'use strict';
 const A=window.LIRE,CAT=window.LIVRES_CAT,ART=window.LIVRES_ART;
@@ -133,7 +133,7 @@ const montrer=()=>{hote();H.style.display='block';document.documentElement.style
 function fini(){if(!$('#bib').hidden||!$('#rd').hidden||$('#over').innerHTML)return;H.style.display='none';document.documentElement.style.overflow='';A.render();if(mis){A.toast('« '+mis+' » est en pause.');mis=null}}
 const shut=()=>{$('#over').innerHTML='';fini()};
 const sheet=h=>{montrer();$('#over').innerHTML=`<div class="veil" data-shut></div><div class="sheet" role="dialog" aria-modal="true">${h}</div>`};
-function fiche(b){A.son('ouvre');const p=ou(b);sheet(`<div class="h">${cover(b)}<div><h2>${esc(b.t)}</h2><p class="m">${esc(b.a)}</p>${b.r?`<p class="m s">Traduction : ${esc(b.r)}</p>`:''}${b.o?`<p class="m s">${b.o==='choix'?'Une sélection de contes':'Paru sous le titre « '+esc(b.o)+' »'}</p>`:''}</div></div><p style="margin-top:18px">${esc(b.h)}</p><dl><div><dt>${dur(pages(b.n))}</dt><dd>de lecture</dd></div><div><dt>${pages(b.n)}</dt><dd>pages</dd></div></dl>${p?`<p class="m s">${p}</p>`:''}<button class="btn" data-lire="${b.s}">${p?'Reprendre':'Lire maintenant'}</button>`)}
+function fiche(b){A.son('ouvre');const p=ou(b);sheet(`<div class="h">${cover(b)}<div><h2>${esc(b.t)}</h2><p class="m">${esc(b.a)}</p>${b.r?`<p class="m s">Traduction : ${esc(b.r)}</p>`:''}${b.o?`<p class="m s">${b.o==='choix'?'Une sélection de contes':'Paru sous le titre « '+esc(b.o)+' »'}</p>`:''}</div></div><p style="margin-top:18px">${esc(b.h)}</p><dl><div><dt>${dur(pages(b.n))}</dt><dd>de lecture</dd></div><div><dt>${pages(b.n)}</dt><dd>pages</dd></div></dl>${p?`<p class="m s">${p}</p>`:''}<button class="btn" data-lire="${b.s}">${p?'Reprendre':'Lire maintenant'}</button>${p||A.shelf().concat(A.lect().book||[]).some(x=>x.s===b.s)?`<button class="btn g" data-oter="${b.s}">Retirer de mes lectures</button>`:''}`)}
 
 /* bibliothèque : un rayon par envie, une recherche */
 const flat=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'").replace(/œ/g,'oe');
@@ -255,6 +255,7 @@ r.addEventListener('click',e=>{const t=e.target.closest('button,[data-shut]');if
 if(d.lire)ouvrir(d.lire);else if(d.fiche)fiche(by(d.fiche));
 else if('f'in d){filtre=d.f;A.son('bouton');rayons();$('#bib').scrollTop=0;const c=$('#bib .chips'),o=c.querySelector('.on');c.scrollLeft=o.offsetLeft-60}
 else if('fermebib'in d){$('#bib').hidden=true;A.son('ferme');fini()}
+else if(d.oter){if(!('sur'in d)){d.sur='';t.textContent='Sûr ? Ta place et tes phrases seront effacées';A.son('bouton');return}A.retirer(d.oter);A.save();if(!$('#bib').hidden)rayons();A.son('ferme');shut();A.toast('Livre retiré.')}
 else if('shut'in d){A.son('ferme');shut()}else if('quit'in d)quit();else if('ranger'in d)ranger();else if('aa'in d){A.son('ouvre');aa()}
 else if('toc'in d){A.son('ouvre');const k=tete(cur.c);sheet(`<h2>Chapitres</h2><div class="toc">${C.map((c,i)=>titre(i)||!i?`<button data-ch="${i}" class="${i===k?'on':''}">${c.n&&c.h?`<span class="m s">${esc(c.n)}</span><br>`:''}${esc(titre(i)||'Début')}</button>`:'').join('')}</div>`);const o=$('.toc .on');if(o)o.scrollIntoView({block:'center'})}
 else if(d.ch){$('#over').innerHTML='';hide();A.son('page');aller({c:+d.ch,k:0})}

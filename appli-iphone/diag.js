@@ -40,14 +40,14 @@
     await controle('le site répond à l’appli', async () => (await (await fetch(SITE + '?b=' + Date.now(), { cache: 'no-store' })).text()).includes('id="brief"'));
     dis('rappel suivant : ' + (L[0] ? new Date(L[0].at).toString().slice(0, 21) + ' ' + L[0].title : 'aucun'));
     document.querySelectorAll('#sheet.open [data-act=close]').forEach(b => b.click());
-    for (const t of ['today', 'sport', 'argent', 'actu', 'lecture', 'reglages']) {
+    for (const t of ['today', 'sport', 'argent', 'actu', 'lecture', 'amis', 'reglages']) {
       if (t === 'reglages') { const b = [...document.querySelectorAll('button')].find(e => e.getAttribute('aria-label') === 'Réglages'); b && b.click() }
       else if (t === 'lecture') { st.pillars[2] = 'lecture'; tab = t; render() }
       else { tab = t; render() }
       closeSheet(); scrollTo(0, 0);
       await pause(1500);
       dis('ECRAN ' + t);
-      await pause(6000);
+      await pause(15000);
     }
     dis('FIN');
   };

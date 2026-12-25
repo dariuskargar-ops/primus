@@ -48,10 +48,10 @@ jobs:
           xcrun simctl bootstatus "$ID" | tail -1
           for essai in 1 2 3; do
             xcrun simctl terminate "$ID" com.dariuskargar.primus 2>/dev/null || true
-            xcrun simctl launch --console-pty "$ID" com.dariuskargar.primus > appli.log 2>&1 &
-            for i in $(seq 1 100); do
+            xcrun simctl launch --console-pty "$ID" com.dariuskargar.primus -AppleLanguages "(fr)" -AppleLocale fr_FR > appli.log 2>&1 &
+            for i in $(seq 1 150); do
               sleep 2
-              for e in $(grep -o 'ECRAN [a-z]*' appli.log | cut -d' ' -f2); do [ -f "captures/$e.png" ] || xcrun simctl io "$ID" screenshot "captures/$e.png" >/dev/null 2>&1; done
+              for e in $(grep -o 'ECRAN [a-z]*' appli.log | tail -1 | cut -d' ' -f2); do [ -f "captures/$e.png" ] || xcrun simctl io "$ID" screenshot "captures/$e.png" >/dev/null 2>&1; done
               grep -q 'DIAG FIN\|failed to launch' appli.log && break
             done
             grep -q 'failed to launch' appli.log || break # l'iPhone simulé refuse parfois d'ouvrir une appli tant qu'il démarre
@@ -65,7 +65,7 @@ jobs:
         run: |
           xcrun xcresulttool export attachments --path essai.xcresult --output-path captures/test || true
           # en petit et en texte, pour les voir sans télécharger l'archive
-          for f in captures/*.png captures/test/*.png; do [ -f "$f" ] || continue; sips -Z 1300 -s format jpeg -s formatOptions 55 "$f" --out p.jpg >/dev/null; base64 -i p.jpg | tr -d '\n' | fold -w 4000 | sed "s/^/CAPTURE $(basename "$f") /"; done
+          for f in captures/*.png captures/test/*.png; do [ -f "$f" ] || continue; sips -Z 1300 -s format jpeg -s formatOptions 55 "$f" --out p.jpg >/dev/null; base64 -i p.jpg | tr -d '\n' | fold -w 4000 | sed "s/^/CAPTURE $(basename "$f") /"; echo; done
       - uses: actions/upload-artifact@v4
         if: always()
         timeout-minutes: 4

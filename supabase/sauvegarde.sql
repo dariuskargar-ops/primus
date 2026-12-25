@@ -3,7 +3,8 @@
 -- On peut le recoller sans risque : rien n'est effacé.
 --
 -- Le compte (e-mail et mot de passe) est géré par Supabase Auth, qui ne garde jamais le mot de passe lisible.
--- d    = les données de l'appli, lisibles ici : sport, sommeil, lecture, notes du jour…
+-- d    = les données de l'appli, lisibles ici : lecture, organisation, notes du jour…
+--        Données de santé (sport, sommeil, cuisine, cycle) : seulement avec un accord donné à part. d.sante = {ok, at} garde ce choix et sa date.
 -- priv = Argent, Spiritualité et cycle, verrouillés sur l'appareil AVANT l'envoi : illisibles ici, même pour Darius.
 -- cle  = la clé qui ouvre priv, elle-même verrouillée avec le mot de passe de la personne. kid = son empreinte.
 -- L'appli ne lit jamais la table directement : elle passe par les fonctions ci-dessous, chacun ne voit que sa ligne.
@@ -36,9 +37,10 @@ end $$;
 
 -- Enregistrer. base = la version que cet appareil connaît (0 = première fois).
 -- priv null = cet appareil n'a pas la clé : on garde ce qui est déjà là. cle non null = nouvelle clé choisie par la personne.
+-- oubli = l'accord santé vient d'être retiré : la version d'avant est effacée aussi.
 -- Réponses : {ok, rev, at} · {conflit, nom, at} (un autre appareil a écrit depuis : rien n'est remplacé)
 --            {verrou} (la clé a changé sur un autre appareil) · {pleine} (plus de place)
-create or replace function public.sauv_put(base bigint, d text, priv text, kid text, cle text, nom text, qui text, force boolean default false)
+create or replace function public.sauv_put(base bigint, d text, priv text, kid text, cle text, nom text, qui text, force boolean default false, oubli boolean default false)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare me uuid := sauv_moi(); s sauv%rowtype; q text := left(coalesce(sauv_put.qui, ''), 40); garde boolean;
 begin
@@ -71,6 +73,9 @@ begin
     d = sauv_put.d, priv = coalesce(sauv_put.priv, s.priv), kid = coalesce(sauv_put.kid, s.kid), cle = coalesce(sauv_put.cle, s.cle),
     nom = left(coalesce(sauv_put.nom, ''), 20), qui = q, at = now(), rev = s.rev + 1
     where uid = me returning * into s;
+  if coalesce(sauv_put.oubli, false) then
+    update sauv set prev_d = null, prev_priv = null, prev_kid = null, prev_at = null where uid = me;
+  end if;
   return jsonb_build_object('ok', true, 'rev', s.rev, 'at', s.at);
 end $$;
 
@@ -114,7 +119,7 @@ do $$ begin
 end $$;
 
 revoke all on function public.sauv_moi(), public.sauv_menage(),
-  public.sauv_put(bigint, text, text, text, text, text, text, boolean), public.sauv_get(boolean),
+  public.sauv_put(bigint, text, text, text, text, text, text, boolean, boolean), public.sauv_get(boolean),
   public.sauv_cle(text, text), public.compte_suppr() from public, anon, authenticated;
-grant execute on function public.sauv_put(bigint, text, text, text, text, text, text, boolean), public.sauv_get(boolean),
+grant execute on function public.sauv_put(bigint, text, text, text, text, text, text, boolean, boolean), public.sauv_get(boolean),
   public.sauv_cle(text, text), public.compte_suppr() to authenticated;

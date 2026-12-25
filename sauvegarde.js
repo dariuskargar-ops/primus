@@ -5,9 +5,13 @@
    Mot de passe changé : l'appareil qui a déjà la clé la reverrouille avec le nouveau. Sans aucun appareil, ces trois sujets restent fermés (S.v).
    window.PRIMUS = le pont avec l'appli (défini dans index.html). window.SAUV = ce que l'appli affiche.
    État, à part des données de l'appli : localStorage 'primus-compte' = { q: cet appareil, m: e-mail, a/t/x: connexion, k: clé, i: son empreinte,
-   r: version connue, at: date, h: empreinte du dernier envoi, cf: autre version trouvée en ligne, v: sujets verrouillés, n: clé de rechange, nc: clé verrouillée pas encore envoyée, out: à reconnecter } */
+   r: version connue, at: date, h: empreinte du dernier envoi, cf: autre version trouvée en ligne, v: sujets verrouillés, n: clé de rechange, nc: clé verrouillée pas encore envoyée, out: à reconnecter,
+   s: accord pour les données de santé {ok, at}, ou: accord retiré, la version d'avant est à effacer en ligne } */
 (()=>{'use strict';
-const P=window.PRIMUS,SK='primus-compte',PRIV=['money','spi','cyc','cycD','cycL'],SPI='"spiritualite"',CACHE='"pilier-prive"';
+const P=window.PRIMUS,SK='primus-compte',PRIV=['money','spi','cyc','cycD','cycL'],
+/* données de santé (RGPD) : elles ne partent qu'avec un accord donné à part, qui peut être retiré. NOTES = leurs notes du jour, dans st.snap */
+ SANTE=['sport','sleep','food','kcal','cyc','cycD','cycL'],NOTES=['sport','sommeil','cuisine'],
+ SPI='"spiritualite"',CACHE='"pilier-prive"';
 if(!P||P.off||!(window.crypto&&crypto.subtle))return;
 const enc=new TextEncoder(),dec=new TextDecoder(),rnd=n=>crypto.getRandomValues(new Uint8Array(n));
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -16,6 +20,7 @@ let S={};try{S=JSON.parse(localStorage.getItem(SK)||'{}')||{}}catch(e){}
 const keep=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
 if(!S.q){S.q=hex(rnd(12));keep()}
 let busy=false,last=0,err='',arm=false,pend=null;
+const sante=()=>!!(S.s&&S.s.ok),accord=ok=>{S.s={ok:ok?1:0,at:new Date().toISOString()};if(!ok)S.ou=1;keep()};
 const unlink=()=>{S={q:S.q};pend=null;arm=false;keep()};
 
 /* ---------- serveur ---------- */
@@ -45,25 +50,36 @@ const unwrap=async(c,pw)=>{const [s,d]=c.split('.');return open(await mdp(pw,un6
 const kid=async k=>hex(await crypto.subtle.digest('SHA-256',k)).slice(0,32);
 async function cle(pw){const k=rnd(32);return{k:b64(k),i:await kid(k),c:await wrap(k,pw)}}
 
-/* ce qui part : d lisible (le pilier Spiritualité y apparaît sans son nom), p verrouillé */
-function couper(){const d={...P.st()},p={};for(const x of PRIV)if(x in d){p[x]=d[x];delete d[x]}return{d:JSON.stringify(d).split(SPI).join(CACHE),p:JSON.stringify(p)}}
-/* recoller. Sans la clé : les sujets privés de cet appareil si c'est le même compte (gard), sinon vides */
-async function coller(r,gard){const o=JSON.parse(r.d.split(CACHE).join(SPI));if(!o||!o.sport||!o.days)throw new Error('illisible');
+/* ce qui a le droit de partir : tout, moins les données de santé sans accord */
+const jours=(snap,f)=>Object.fromEntries(Object.entries(snap||{}).map(([d,x])=>[d,x&&x.p?{...x,p:f(x.p,d)}:x]));
+function permis(){const o={...P.st()};if(sante())return o;for(const x of SANTE)delete o[x];
+ if(o.snap)o.snap=jours(o.snap,p=>Object.fromEntries(Object.entries(p).filter(([k])=>!NOTES.includes(k))));return o}
+/* ce qui part : d lisible (le pilier Spiritualité y apparaît sans son nom), p verrouillé. L'accord santé voyage avec, pour valoir sur tous les appareils */
+function couper(){const d=permis(),p={};for(const x of PRIV)if(x in d){p[x]=d[x];delete d[x]}d.sante=S.s||{ok:0};return{d:JSON.stringify(d).split(SPI).join(CACHE),p:JSON.stringify(p)}}
+/* l'accord santé le plus récent gagne, quel que soit l'appareil où il a été donné ou retiré */
+const adopter=x=>{if(x&&x.at&&(!S.s||x.at>S.s.at)){S.s=x;if(x.ok)delete S.ou;keep()}};
+/* recoller. Sans la clé : les sujets privés de cet appareil si c'est le même compte (gard), sinon vides.
+   Données de santé absentes en ligne : celles de cet appareil restent en place */
+async function coller(r,gard){const o=JSON.parse(r.d.split(CACHE).join(SPI)),ici=P.st();if(!o||!o.user||!o.days)throw new Error('illisible');
+ const sa=o.sante;delete o.sante;adopter(sa);
  let p=null;if(r.priv&&S.k&&r.kid===S.i)try{p=JSON.parse(dec.decode(await open(un64(S.k),r.priv)))}catch(e){}
- if(!p&&gard){p={};for(const x of PRIV)if(x in P.st())p[x]=P.st()[x]}return Object.assign(o,p||{})}
+ if(!p&&gard){p={};for(const x of PRIV)if(x in ici)p[x]=ici[x]}Object.assign(o,p||{});
+ if(!(sa&&sa.ok)&&ici.onb){for(const x of SANTE)if(x in ici)o[x]=ici[x];else delete o[x];
+  o.snap=jours(o.snap,(q,d)=>{const m=ici.snap&&ici.snap[d]&&ici.snap[d].p||{},n={...q};for(const k of NOTES)if(k in m)n[k]=m[k];return n})}
+ return o}
 
 const dev=()=>{const u=navigator.userAgent;return /iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':'Ordinateur'};
 /* le temps passé dans l'appli (st.use) bouge sans arrêt : il part avec le reste, mais ne déclenche pas d'envoi à lui seul */
-const print=async()=>hex(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify({...P.st(),use:0}))));
+const print=async()=>hex(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify({...permis(),use:0}))));
 const quand=at=>{const d=new Date(at),t=new Date(),h=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});return (d.toDateString()===t.toDateString()?'aujourd’hui':'le '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))+' à '+h};
 
 /* envoyer. Rien n'est remplacé en ligne si un autre appareil a écrit entre-temps : on demande (S.cf). */
 async function push(o){o=o||{};if(!S.m||S.out||S.w||busy||!P.st().onb||(S.cf&&!o.force))return 'non';if(navigator.onLine===false)return 'net';
  busy=true;const m=S.m;let out='err';
- try{const h=await print();if(!o.now&&h===S.h)out='ok';
-  else{last=Date.now();const c=couper(),r=await rpc('sauv_put',{base:S.r||0,d:c.d,priv:S.k?await lock(un64(S.k),enc.encode(c.p)):null,kid:S.k?S.i:null,cle:S.nc||null,nom:dev(),qui:S.q,force:!!o.force});
+ try{const h=await print();if(!o.now&&!S.ou&&h===S.h)out='ok';
+  else{last=Date.now();const c=couper(),ou=!!S.ou,r=await rpc('sauv_put',{base:S.r||0,d:c.d,priv:S.k?await lock(un64(S.k),enc.encode(c.p)):null,kid:S.k?S.i:null,cle:S.nc||null,nom:dev(),qui:S.q,force:!!o.force,oubli:ou});
    if(S.m!==m)out='non';
-   else if(r.ok){S.r=r.rev;S.at=r.at;S.h=h;delete S.cf;delete S.nc;out='ok'}
+   else if(r.ok){S.r=r.rev;S.at=r.at;S.h=h;delete S.cf;delete S.nc;if(ou)delete S.ou;out='ok'}
    else if(r.conflit){S.cf={nom:r.nom,at:r.at};out='conflit'}
    else if(r.verrou){S.out=1;out='out'}
    else out='pleine';keep()}
@@ -77,10 +93,11 @@ function put(x){S.r=x.rev;S.at=x.at;delete S.h;delete S.cf;delete S.w;keep();fer
 async function entrer(j,pw){const chg=S.m&&j.user&&j.user.email!==S.m;if(chg)unlink();
  S.w=1;ses(j);
  const r=await rpc('sauv_get',{ancienne:false});
+ if(!r&&F.sa&&F.sa.m===S.m)accord(F.sa.ok);
  if(!r||!r.kid){const n=await cle(pw);S.k=n.k;S.i=n.i;S.nc=n.c;delete S.v;keep();if(r)return choisir({...r,o:await coller(r)});
   delete S.w;delete S.r;delete S.h;keep();if(!P.st().onb)return dit('Ton compte est prêt','Il n’y a pas encore de données dessus. Continue l’inscription : Primus les gardera au fur et à mesure.');
   const o=await push({now:1});if(o!=='ok')return dit('Ton compte est prêt',o==='pleine'?'Mais il n’y a plus de place en ligne pour le moment. Primus réessaiera.':'Tes données partiront dès que le réseau le permet.');
-  return dit('C’est fait','Tes données sont à l’abri. Sur un autre appareil, connecte-toi avec le même e-mail et le même mot de passe.')}
+  return dit('C’est fait','Tes données sont à l’abri. Sur un autre appareil, connecte-toi avec le même e-mail et le même mot de passe.'+(sante()?'':' Sport, Sommeil, Cuisine et cycle restent seulement ici.'))}
  const ferme=S.v;
  let k=null;try{k=await unwrap(r.cle,pw)}catch(e){}
  if(k){S.k=b64(k);S.i=r.kid;delete S.v;delete S.n}
@@ -99,9 +116,10 @@ const mail=()=>`<label class="lab">E-mail<input id="cpM" type="email" autocomple
 const pass=(l,n)=>`<label class="lab">${l}<input id="cpP" type="password" autocomplete="${n?'new':'current'}-password" required minlength="${n?8:1}" maxlength="72"></label>`;
 const chif=()=>`<label class="lab">Code reçu par e-mail<input id="cpC" inputmode="numeric" autocomplete="one-time-code" required maxlength="12" style="letter-spacing:.2em"></label>`;
 const lien=(a,t)=>`<button type="button" class="btn ghost wide" data-cp="${a}" style="margin-top:8px">${t}</button>`;
-const INFO=`<details class="nmore" style="margin-top:8px"><summary class="sm">Ce qui est gardé en ligne</summary><p class="mute sm">Ton e-mail et tes données Primus, en Europe (Francfort). Argent, Spiritualité et cycle sont verrouillés avant de partir : personne ne peut les lire, même pas Darius. Le reste (sport, sommeil, lecture, notes du jour…) sert seulement à te le rendre. Tout est effacé après 12 mois sans utiliser Primus, ou quand tu supprimes ton compte.</p></details>`;
+const coche=(id,t,q)=>`<label class="row sm" style="gap:10px;justify-content:flex-start;align-items:flex-start;margin:12px 0"><input id="${id}" type="checkbox"${q?' required':''} style="width:22px;min-height:22px;flex:none"> <span>${t}</span></label>`;
+const INFO=`<details class="nmore" style="margin-top:8px"><summary class="sm">Ce qui est gardé en ligne</summary><p class="mute sm">Ton e-mail et tes données Primus, en Europe (Francfort). Argent, Spiritualité et cycle sont verrouillés avant de partir : personne ne peut les lire, même pas Darius. Le reste (lecture, organisation, notes du jour…) sert seulement à te le rendre. Tes données de santé (sport, sommeil, cuisine avec poids et calories, cycle) partent seulement si tu l’acceptes, et tu peux changer d’avis ici. Tout est effacé après 12 mois sans utiliser Primus, ou quand tu supprimes ton compte.</p></details>`;
 const E={
- new:()=>['Crée ton compte','Change de téléphone ou passe sur ordinateur : tu retrouves tout.',mail()+pass('Mot de passe (8 caractères minimum)',1)+`<label class="row sm" style="gap:10px;justify-content:flex-start;align-items:flex-start;margin:12px 0"><input id="cpA" type="checkbox" required style="width:22px;min-height:22px;flex:none"> <span>J’accepte que Primus garde mes données en ligne, y compris Argent, Spiritualité et cycle, qui sont verrouillés.</span></label>`,'Créer mon compte',lien('in','J’ai déjà un compte')+INFO],
+ new:()=>['Crée ton compte','Change de téléphone ou passe sur ordinateur&nbsp;: tu retrouves tout.',mail()+pass('Mot de passe (8 caractères minimum)',1)+coche('cpA','J’accepte que Primus garde mes données en ligne, y compris Argent et Spiritualité, qui sont verrouillés.',1)+coche('cpH','<b>Facultatif.</b> J’accepte aussi pour mes données de santé : sport, sommeil, cuisine (poids, calories) et cycle, qui est verrouillé. Sinon, elles restent seulement sur cet appareil.'),'Créer mon compte',lien('in','J’ai déjà un compte')+INFO],
  in:()=>['Connecte-toi','',mail()+pass('Mot de passe'),'Me connecter',lien('oubli','Mot de passe oublié')+lien('new','Créer un compte')],
  code:()=>['Vérifie tes e-mails',`Un code part à ${P.esc(F.m)}. Regarde aussi dans les indésirables.`,chif(),'Valider',lien('renvoi','Renvoyer un code')],
  oubli:()=>['Mot de passe oublié','Tu reçois un code pour en choisir un nouveau.',mail(),'Recevoir un code',lien('in','Retour')],
@@ -113,7 +131,7 @@ function voir(w,msg){F.w=w;if(!el){el=document.createElement('div');el.id='compt
  const [t,x,ch,ok,bas]=E[w]();
  el.innerHTML=`<div style="max-width:440px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 22px 40px">${w==='choix'||w==='dit'?'<div style="height:40px"></div>':`<div style="display:flex;justify-content:flex-end"><button type="button" class="ib" data-cp="x" aria-label="Fermer">✕</button></div>`}<h1 id="cpT" style="margin:12px 0 8px">${t}</h1>${x?`<p class="mute">${x}</p>`:''}<form style="margin-top:16px">${ch}<p id="cpE" role="alert" class="sm" style="color:var(--bad);min-height:20px;margin:8px 0">${msg||''}</p>${ok?`<button class="btn wide" type="submit">${ok}</button>`:''}</form>${bas}</div>`;
  el.setAttribute('aria-labelledby','cpT');el.scrollTop=0}
-function fermer(){if(el)el.remove();el=null;F={m:F.m,pw:''}}
+function fermer(){if(el)el.remove();el=null;F={m:F.m,pw:'',sa:F.sa}}
 const dit=(t,x)=>{F.t=t;F.x=x;voir('dit');P.maj(1)};
 const val=i=>{const x=el&&el.querySelector('#'+i);return x?x.value:''};
 async function faire(f){if(F.on)return;if(navigator.onLine===false){el.querySelector('#cpE').textContent=NET;return}
@@ -123,7 +141,7 @@ async function faire(f){if(F.on)return;if(navigator.onLine===false){el.querySele
  F.on=0;if(b&&b.isConnected){b.disabled=false;b.textContent=t}}
 function envoi(){const w=F.w;if(el.querySelector('#cpM'))F.m=val('cpM').trim().toLowerCase();if(el.querySelector('#cpP'))F.pw=val('cpP');const c=val('cpC').replace(/\s/g,'');
  faire(async()=>{
- if(w==='new'){const j=await auth('signup',{email:F.m,password:F.pw});if(j.access_token)return entrer(j,F.pw);
+ if(w==='new'){F.sa={m:F.m,ok:el.querySelector('#cpH').checked};const j=await auth('signup',{email:F.m,password:F.pw});if(j.access_token)return entrer(j,F.pw);
   if(j.identities&&!j.identities.length)return voir('in',MSG.user_already_exists);return voir('code')}
  if(w==='in'){let j;try{j=await auth('token?grant_type=password',{email:F.m,password:F.pw})}catch(e){if(e.code!=='email_not_confirmed')throw e;await auth('resend',{type:'signup',email:F.m});return voir('code')}return entrer(j,F.pw)}
  if(w==='code'){const j=await auth('verify',{type:'signup',email:F.m,token:c});return F.pw?entrer(j,F.pw):voir('in','Ton e-mail est vérifié. Connecte-toi.')}
@@ -144,19 +162,20 @@ const btn=(a,t,c,m)=>`<button class="btn ${c||''}" data-act="${a}"${m?` style="m
 const conflit=()=>`<h3 style="margin-top:8px">Deux versions de tes données</h3><p class="mute sm">Une version plus récente vient d’un autre appareil (${P.esc(S.cf.nom||'inconnu')}, ${quand(S.cf.at)}). Laquelle veux-tu garder ?</p><div class="acts" style="margin-top:10px">${btn('sauvLa','Garder l’autre','sm')}${btn('sauvIci','Garder celle d’ici','sm ghost')}</div>`;
 const dehors=()=>`<h3 style="margin-top:8px">Reconnecte-toi</h3><p class="mute sm">Tes données restent sur cet appareil, mais elles ne sont plus sauvegardées en ligne.</p>${btn('sauvIn','Me reconnecter','wide',10)}`;
 function box(){
- if(!S.m)return `<p class="mute sm" style="margin-top:8px">Change de téléphone ou passe sur ordinateur : tu retrouves tout.</p>${btn('sauvNew','Créer mon compte','wide',10)}${btn('sauvIn','J’ai déjà un compte','wide ghost',8)}${INFO}`;
+ if(!S.m)return `<p class="mute sm" style="margin-top:8px">Change de téléphone ou passe sur ordinateur&nbsp;: tu retrouves tout.</p>${btn('sauvNew','Créer mon compte','wide',10)}${btn('sauvIn','J’ai déjà un compte','wide ghost',8)}${INFO}`;
  const tete=`<p class="sm" style="margin-top:8px;overflow-wrap:anywhere"><b>${P.esc(S.m)}</b></p>`;
  if(S.out)return tete+dehors();if(S.cf)return tete+conflit();
  if(pend)return `${tete}<p class="sm" style="margin-top:8px">Version d’avant : ${quand(pend.at)}. Elle remplacera ce qu’il y a sur cet appareil.</p><div class="acts" style="margin-top:10px">${btn('sauvPend','Remplacer','sm')}${btn('sauvNon','Annuler','sm ghost')}</div>`;
  return `${tete}<p class="sm">${S.at?'✓ Sauvegardé '+quand(S.at)+'.':'Sauvegarde en attente du réseau.'}</p>${err?'<p class="mute sm">Le dernier envoi n’a pas marché. Primus réessaie tout seul.</p>':''}
 ${S.v?`<h3 style="margin-top:14px">Argent, Spiritualité et cycle sont fermés</h3><p class="mute sm">Ton mot de passe a changé. Sur l’appareil où ils sont encore : Autres options, puis « Mon mot de passe a changé ». Ensuite, touche « Rouvrir » ici. Tu n’as plus cet appareil ? Repars de zéro pour ces trois sujets.</p><div class="acts" style="margin-top:8px">${btn('sauvIn','Rouvrir','sm')}${btn('sauvZero',arm==='zero'?'Sûr ? Les anciens seront perdus':'Repartir de zéro','sm ghost')}</div>`:''}
-<details class="nmore" style="margin-top:8px"><summary class="sm">Autres options</summary><div class="acts" style="margin-top:8px">${btn('sauvNow','Sauvegarder maintenant','sm ghost')}${btn('sauvOld','Revenir à la version d’avant','sm ghost')}</div><div class="acts" style="margin-top:8px">${btn('sauvMdp','Changer de mot de passe','sm ghost')}${btn('sauvIn','Mon mot de passe a changé','sm ghost')}</div>${btn('sauvBye','Me déconnecter','sm ghost wide',8)}${btn('sauvDel',arm==='del'?'Sûr ? Le compte sera effacé pour toujours':'Supprimer mon compte','danger wide sm',12)}<p class="mute sm" style="margin-top:6px">Tes données restent sur cet appareil dans tous les cas.</p></details>${INFO}`}
+<div class="row" style="margin-top:12px;gap:10px"><p class="sm" style="margin:0"><b>Données de santé</b><br><span class="mute">${sante()?'Sauvegardées en ligne.':'Seulement sur cet appareil.'} Sport, sommeil, cuisine et cycle.</span></p>${btn('sauvSante',sante()?arm==='sante'?'Sûr ?':'Retirer':'Sauvegarder aussi','sm ghost')}</div>
+<details class="nmore" style="margin-top:8px"><summary class="sm">Autres options</summary><div class="acts" style="margin-top:8px">${btn('sauvNow','Sauvegarder maintenant','sm ghost')}${btn('sauvOld','Revenir à la version d’avant','sm ghost')}</div><div class="acts" style="margin-top:8px">${btn('sauvMdp','Changer de mot de passe','sm ghost')}${btn('sauvIn','Mon mot de passe a changé','sm ghost')}</div>${btn('sauvBye','Me déconnecter','sm ghost wide',8)}</details>${INFO}${btn('sauvDel',arm==='del'?'Sûr ? Tout sera effacé en ligne pour toujours':'Supprimer mon compte','danger wide sm',12)}<p class="mute sm" style="margin-top:6px">Efface ton e-mail, ton mot de passe et ta sauvegarde en ligne. Tes données restent sur cet appareil.${P.st().soc&&P.st().soc.key?' Ton profil Amis se supprime à part, dans l’onglet Amis.':''}</p>`}
 /* sur l'accueil : seulement s'il y a quelque chose à faire */
 const home=()=>S.m&&!S.w&&(S.out||S.cf)?`<section class="card" style="border-color:var(--acc)">${S.out?dehors():conflit()}</section>`:'';
 const offer=()=>S.m?'':`<section class="card"><h3>Mets tes données à l’abri</h3><p class="mute sm">Avec un compte, tu retrouves tout si tu changes de téléphone.</p><div class="acts" style="margin-top:10px">${btn('sauvNew','Créer mon compte','sm')}${btn('bkLater','Plus tard','ghost sm')}</div></section>`;
 
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-act^=sauv]');if(!b||b.disabled)return;const a=b.dataset.act;
- if(a!=='sauvDel'&&a!=='sauvZero')arm=false;
+ if(!['sauvDel','sauvZero','sauvSante'].includes(a))arm=false;
  const net=()=>{if(navigator.onLine===false){P.toast(NET);return false}if(busy){P.toast('Un instant, un envoi est en cours');return false}return true};
  switch(a){
  case 'sauvNew':voir('new');break;
@@ -167,10 +186,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
    if(!r)P.toast(a==='sauvOld'?'Pas encore de version d’avant':'Il n’y a plus de sauvegarde en ligne');
    else if(a==='sauvLa'&&!S.v&&r.kid!==S.i){S.out=1;keep()}
    else{const x={...r,o:await coller(r,1)};if(a==='sauvLa')put(x);else pend=x}}catch(er){P.toast(why(er))}busy=false;P.maj(1);break}
- case 'sauvIci':{if(!net())break;b.disabled=true;const r=await push({now:1,force:1});P.maj(1);P.toast(r==='ok'?'C’est fait : la version d’ici est gardée':r==='out'?'Reconnecte-toi d’abord':KO);break}
+ case 'sauvIci':{if(!net())break;b.disabled=true;try{/* l'accord santé a pu être retiré sur l'autre appareil */const o=await rpc('sauv_get',{ancienne:false});if(o)adopter(JSON.parse(o.d).sante)}catch(er){P.toast(why(er));P.maj(1);break}const r=await push({now:1,force:1});P.maj(1);P.toast(r==='ok'?'C’est fait : la version d’ici est gardée':r==='out'?'Reconnecte-toi d’abord':KO);break}
+ case 'sauvSante':{const ok=!sante();if(!ok&&arm!=='sante'){arm='sante';P.maj(1);break}arm=false;if(!net())break;b.disabled=true;accord(ok);if(ok)delete S.ou;const r=await push({now:1});P.maj(1);
+  P.toast(r==='ok'?ok?'Tes données de santé sont sauvegardées':S.v?'Effacées en ligne. Le cycle y reste verrouillé, illisible, jusqu’à « Repartir de zéro »':'Tes données de santé sont effacées en ligne':r==='conflit'?'Choisis d’abord quelle version garder':'C’est noté : ce sera fait dès que le réseau le permet');break}
  case 'sauvPend':{const x=pend;pend=null;if(x)put(x);break}
  case 'sauvNon':pend=null;P.maj(1);break;
- case 'sauvZero':{if(arm!=='zero'){arm='zero';P.maj(1);break}arm=false;if(!net()||!S.n)break;b.disabled=true;const n=S.n;S.k=n.k;S.i=n.i;S.nc=n.c;const r=await push({now:1});if(r==='ok'){delete S.v;delete S.n;keep();P.toast('C’est reparti : ces trois sujets sont de nouveau sauvegardés')}else{delete S.k;delete S.i;delete S.nc;keep();if(r!=='conflit')P.toast(KO)}P.maj(1);break}
+ case 'sauvZero':{if(arm!=='zero'){arm='zero';P.maj(1);break}arm=false;if(!net()||!S.n)break;b.disabled=true;const n=S.n;S.k=n.k;S.i=n.i;S.nc=n.c;if(!sante())S.ou=1;const r=await push({now:1});if(r==='ok'){delete S.v;delete S.n;keep();P.toast('C’est reparti : ces trois sujets sont de nouveau sauvegardés')}else{delete S.k;delete S.i;delete S.nc;keep();if(r!=='conflit')P.toast(KO)}P.maj(1);break}
  case 'sauvBye':{if(!net())break;b.disabled=true;const r=await push();if(r==='err'||r==='pleine'){P.toast('Dernière sauvegarde impossible. Réessaie dans un moment.');P.maj(1);break}
   try{await auth('logout?scope=local',{},await token())}catch(er){}unlink();P.maj(1);P.toast('Tu n’es plus connecté·e. Tes données restent ici.');break}
  case 'sauvDel':{if(arm!=='del'){arm='del';P.maj(1);break}arm=false;if(!net())break;b.disabled=true;busy=true;try{await rpc('compte_suppr',{});unlink();P.toast('Ton compte est supprimé')}catch(er){P.toast(er.out?'Reconnecte-toi d’abord':KO)}busy=false;P.maj(1);break}}});

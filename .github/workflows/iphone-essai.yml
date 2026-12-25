@@ -48,6 +48,7 @@ jobs:
           xcrun simctl bootstatus "$ID" | tail -1
           for essai in 1 2 3; do
             xcrun simctl terminate "$ID" com.dariuskargar.primus 2>/dev/null || true
+            xcrun simctl install "$ID" "$(ls -d build/Build/Products/*-iphonesimulator/App.app)" # une mise à jour par-dessus : les données restent
             xcrun simctl launch --console-pty "$ID" com.dariuskargar.primus -AppleLanguages "(fr)" -AppleLocale fr_FR > appli.log 2>&1 &
             for i in $(seq 1 150); do
               sleep 2
@@ -64,6 +65,8 @@ jobs:
         timeout-minutes: 4
         run: |
           xcrun xcresulttool export attachments --path essai.xcresult --output-path captures/test || true
+          # un plantage pendant l'essai : qui, pourquoi, et où
+          for f in captures/test/*.ips; do [ -f "$f" ] && { echo "PLANTAGE $(head -1 "$f")"; tail -n +2 "$f" | python3 -c 'import json,sys;d=json.load(sys.stdin);t=d["threads"][d.get("faultingThread",0)];print("PLANTAGE",d.get("procName"),d.get("exception"),d.get("termination"));[print("PLANTAGE",d["usedImages"][x["imageIndex"]].get("name"),x.get("symbol")) for x in t["frames"][:15]]' || true; }; done
           # en petit et en texte, pour les voir sans télécharger l'archive
           for f in captures/*.png captures/test/*.png; do [ -f "$f" ] || continue; sips -Z 1300 -s format jpeg -s formatOptions 55 "$f" --out p.jpg >/dev/null; base64 -i p.jpg | tr -d '\n' | fold -w 4000 | sed "s/^/CAPTURE $(basename "$f") /"; echo; done
       - uses: actions/upload-artifact@v4

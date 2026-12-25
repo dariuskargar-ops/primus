@@ -26,12 +26,21 @@ jobs:
       - run: node preparer.mjs --essai && npx cap sync ios
       - name: Télécharger les briques natives
         run: for i in 1 2 3; do xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App -clonedSourcePackagesDirPath briques -disablePackageRepositoryCache && exit 0; sleep 5; done; exit 1
-      - name: Parcours sur un iPhone simulé
+      - name: Allumer l'iPhone simulé
         run: |
           xcodebuild -version
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          echo "ID=$ID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$ID"
+      - name: Construire
+        run: |
           set -o pipefail
-          xcodebuild test -project ios/App/App.xcodeproj -scheme App -destination "id=$ID" -resultBundlePath essai.xcresult -derivedDataPath build -clonedSourcePackagesDirPath briques -disableAutomaticPackageResolution CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild.log | grep -E "error:|CONTROLE|BOUTONS|Test Case|Assertion|BUILD|TEST|failed" 
+          xcodebuild build-for-testing -project ios/App/App.xcodeproj -scheme App -destination "id=$ID" -derivedDataPath build -clonedSourcePackagesDirPath briques -disableAutomaticPackageResolution CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*App/App|BUILD"
+      - name: Parcours sur l'iPhone simulé
+        run: |
+          set -o pipefail
+          xcrun simctl bootstatus "$ID" # attend que l'iPhone ait fini de démarrer
+          xcodebuild test-without-building -project ios/App/App.xcodeproj -scheme App -destination "id=$ID" -resultBundlePath essai.xcresult -derivedDataPath build -clonedSourcePackagesDirPath briques -disableAutomaticPackageResolution 2>&1 | tee -a xcodebuild.log | grep -E "error:|CONTROLE|BOUTONS|Test Case|TEST"
       - name: Captures d'écran
         if: always()
         run: |

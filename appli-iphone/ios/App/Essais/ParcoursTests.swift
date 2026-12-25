@@ -46,6 +46,7 @@ final class ParcoursTests: XCTestCase {
 
     func testParcours() {
         app.launch()
+        sleep(15) // la première ouverture est lente sur une machine d'essai
         let prenom = app.webViews.textFields.matching(NSPredicate(format: "NOT label CONTAINS %@", "Ajouter une tâche")).firstMatch // l'accueil est déjà chargé derrière l'inscription
         XCTAssertTrue(prenom.waitForExistence(timeout: 90), "L'écran d'inscription ne s'affiche pas")
         photo("1-inscription")

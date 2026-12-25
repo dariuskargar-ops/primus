@@ -3,7 +3,7 @@
   const d = {}, el = document.createElement('p');
   el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;margin:0;font:7px/1.2 monospace;background:#fff;color:#000;pointer-events:none';
   document.body.append(el);
-  const montre = () => { el.textContent = 'DIAG ' + Object.entries(d).map(x => x.join('=')).join(' ') };
+  const montre = () => { const t = 'DIAG ' + Object.entries(d).map(x => x.join('=')).join(' '); if (t !== el.textContent) el.textContent = t };
   const test = (nom, f) => Promise.resolve().then(f).then(v => { d[nom] = v === true ? 'oui' : v || 'non' }, e => { d[nom] = 'erreur:' + (e && e.message || e) }).then(montre);
   test('securise', () => window.isSecureContext);
   test('chiffrement', async () => {
@@ -29,5 +29,5 @@
       d.rappels = n.length && n.length === prevu && n.every(x => L.some(y => y.title === x.title && y.body === x.body)) ? 'ok' : 'non';
     } catch (e) { d.rappels = 'erreur:' + e.message }
     montre();
-  }, 1000);
+  }, 2000);
 })();

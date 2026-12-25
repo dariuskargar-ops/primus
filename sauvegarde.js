@@ -19,6 +19,8 @@ const enc=new TextEncoder(),dec=new TextDecoder(),rnd=n=>crypto.getRandomValues(
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const b64=o=>{let s='';for(let i=0;i<o.length;i+=8192)s+=String.fromCharCode(...o.subarray(i,i+8192));return btoa(s)},un64=s=>Uint8Array.from(atob(s),z=>z.charCodeAt(0));
 let S={};try{S=JSON.parse(localStorage.getItem(SK)||'{}')||{}}catch(e){}
+/* essai : tant que les comptes ne sont pas ouverts à tous (COMPTES dans index.html), rien ne s'affiche et rien ne part, sauf ici */
+try{if(/[?&]comptes\b/.test(location.search))localStorage.setItem('primus-comptes','1');if(!P.ouvert&&!P.st().own&&!S.m&&!localStorage.getItem('primus-comptes'))return}catch(e){return}
 const keep=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
 if(!S.q){S.q=hex(rnd(12));keep()}
 let busy=false,last=0,err='',arm=false,pend=null;

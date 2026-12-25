@@ -3,10 +3,12 @@
    Argent, Spiritualité et cycle (PRIV) sont chiffrés ici, avant l'envoi, avec une clé au hasard gardée par l'appareil (S.k).
    Cette clé est aussi gardée en ligne, verrouillée avec le mot de passe : un nouvel appareil l'ouvre en se connectant.
    Mot de passe changé : l'appareil qui a déjà la clé la reverrouille avec le nouveau. Sans aucun appareil, ces trois sujets restent fermés (S.v).
+   Dans l'appli iPhone, la clé est aussi rangée dans le trousseau iCloud de la personne : window.COFFRE = { get(i), set(i, k), del(i) }, promesses, fourni par l'appli (absent sur le site).
+   Un nouvel iPhone la retrouve donc même si le mot de passe a été oublié.
    window.PRIMUS = le pont avec l'appli (défini dans index.html). window.SAUV = ce que l'appli affiche.
    État, à part des données de l'appli : localStorage 'primus-compte' = { q: cet appareil, m: e-mail, a/t/x: connexion, k: clé, i: son empreinte,
    r: version connue, at: date, h: empreinte du dernier envoi, cf: autre version trouvée en ligne, v: sujets verrouillés, n: clé de rechange, nc: clé verrouillée pas encore envoyée, out: à reconnecter,
-   ac: accords donnés à part { sante: {ok, at}, spi: {ok, at} }, ou: accord retiré, la version d'avant est à effacer en ligne } */
+   ac: accords donnés à part { sante: {ok, at}, spi: {ok, at} }, co: empreinte de la clé déjà rangée au trousseau, ou: accord retiré, la version d'avant est à effacer en ligne } */
 (()=>{'use strict';
 const P=window.PRIMUS,SK='primus-compte',PRIV=['money','spi','cyc','cycD','cycL'],
 /* données sensibles (RGPD, article 9) : chaque groupe ne part qu'avec son accord, donné à part et retirable. k = sujets, n = notes du jour dans st.snap */
@@ -50,6 +52,10 @@ const unwrap=async(c,pw)=>{const [s,d]=c.split('.');return open(await mdp(pw,un6
 const kid=async k=>hex(await crypto.subtle.digest('SHA-256',k)).slice(0,32);
 async function cle(pw){const k=rnd(32);return{k:b64(k),i:await kid(k),c:await wrap(k,pw)}}
 
+/* trousseau : jamais bloquant, réessayé à chaque envoi tant que la clé n'y est pas */
+async function ranger(){const c=window.COFFRE,i=S.i,k=S.k;if(!c||!k||S.co===i)return;try{await c.set(i,k);if(S.i===i){S.co=i;keep()}}catch(e){}}
+async function sortir(i){try{const k=window.COFFRE&&await lent(window.COFFRE.get(i));return k&&await kid(un64(k))===i?k:null}catch(e){return null}}
+
 /* ce qui a le droit de partir : tout, moins les groupes sans accord */
 const jours=(snap,f)=>Object.fromEntries(Object.entries(snap||{}).map(([d,x])=>[d,x&&x.p?{...x,p:f(x.p,d)}:x]));
 function permis(){const o={...P.st()};for(const g in GR)if(!oui(g)){for(const x of GR[g].k)delete o[x];
@@ -79,7 +85,7 @@ async function push(o){o=o||{};if(!S.m||S.out||S.w||busy||!P.st().onb||(S.cf&&!o
  try{const h=await print();if(!o.now&&!S.ou&&h===S.h)out='ok';
   else{last=Date.now();const c=couper(),ou=!!S.ou,r=await rpc('sauv_put',{base:S.r||0,d:c.d,priv:S.k?await lock(un64(S.k),enc.encode(c.p)):null,kid:S.k?S.i:null,cle:S.nc||null,nom:dev(),qui:S.q,force:!!o.force,oubli:ou});
    if(S.m!==m)out='non';
-   else if(r.ok){S.r=r.rev;S.at=r.at;S.h=h;delete S.cf;delete S.nc;if(ou)delete S.ou;out='ok'}
+   else if(r.ok){ranger();S.r=r.rev;S.at=r.at;S.h=h;delete S.cf;delete S.nc;if(ou)delete S.ou;out='ok'}
    else if(r.conflit){S.cf={nom:r.nom,at:r.at};out='conflit'}
    else if(r.verrou){S.out=1;out='out'}
    else out='pleine';keep()}
@@ -101,9 +107,9 @@ async function entrer(j,pw){const chg=S.m&&j.user&&j.user.email!==S.m;if(chg)unl
  const ferme=S.v;
  let k=null;try{k=await unwrap(r.cle,pw)}catch(e){}
  if(k){S.k=b64(k);S.i=r.kid;delete S.v;delete S.n}
- else if(S.k&&S.i===r.kid)await rpc('sauv_cle',{kid:S.i,cle:await wrap(un64(S.k),pw)}); /* mot de passe changé, clé encore ici */
+ else if((S.k&&S.i===r.kid)||(k=await sortir(r.kid))){if(k){S.k=k;S.i=r.kid}delete S.v;delete S.n;await rpc('sauv_cle',{kid:S.i,cle:await wrap(un64(S.k),pw)})} /* mot de passe changé, clé encore ici */
  else{delete S.k;delete S.i;S.v=1;S.n=await cle(pw)}
- keep();return choisir({...r,o:await coller(r),fus:ferme&&!S.v})}
+ keep();ranger();return choisir({...r,o:await coller(r),fus:ferme&&!S.v})}
 /* appareil vide : on remplit. Même version que la dernière fois : rien à choisir. Sinon on demande.
    fus : les sujets privés viennent d'être rouverts ici, ils sont repris du compte dans tous les cas */
 const fusion=x=>{const o={...P.st()};for(const k of PRIV)if(k in x.o)o[k]=x.o[k];else delete o[k];return{...x,o}};
@@ -195,7 +201,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
  case 'sauvZero':{if(arm!=='zero'){arm='zero';P.maj(1);break}arm=false;if(!net()||!S.n)break;b.disabled=true;const n=S.n;S.k=n.k;S.i=n.i;S.nc=n.c;S.ou=1;const r=await push({now:1});if(r==='ok'){delete S.v;delete S.n;keep();P.toast('C’est reparti : ces trois sujets sont de nouveau sauvegardés')}else{delete S.k;delete S.i;delete S.nc;keep();if(r!=='conflit')P.toast(KO)}P.maj(1);break}
  case 'sauvBye':{if(!net())break;b.disabled=true;const r=await push();if(r==='err'||r==='pleine'){P.toast('Dernière sauvegarde impossible. Réessaie dans un moment.');P.maj(1);break}
   try{await auth('logout?scope=local',{},await token())}catch(er){}unlink();P.maj(1);P.toast('Tu n’es plus connecté·e. Tes données restent ici.');break}
- case 'sauvDel':{if(arm!=='del'){arm='del';P.maj(1);break}arm=false;if(!net())break;b.disabled=true;busy=true;try{await rpc('compte_suppr',{});unlink();P.toast('Ton compte est supprimé')}catch(er){P.toast(er.out?'Reconnecte-toi d’abord':KO)}busy=false;P.maj(1);break}}});
+ case 'sauvDel':{if(arm!=='del'){arm='del';P.maj(1);break}arm=false;if(!net())break;b.disabled=true;busy=true;try{await rpc('compte_suppr',{});if(window.COFFRE&&S.i)Promise.resolve(window.COFFRE.del(S.i)).catch(()=>{});unlink();P.toast('Ton compte est supprimé')}catch(er){P.toast(er.out?'Reconnecte-toi d’abord':KO)}busy=false;P.maj(1);break}}});
 
 window.SAUV={box,home,offer,on:()=>!!S.m,unlink,login:()=>voir('in')};
 if(S.w){S.w=0;S.out=1;keep()} /* connexion interrompue avant la fin : on redemande, sans rien envoyer */

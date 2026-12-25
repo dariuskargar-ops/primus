@@ -4,7 +4,7 @@
 --
 -- Le compte (e-mail et mot de passe) est géré par Supabase Auth, qui ne garde jamais le mot de passe lisible.
 -- d    = les données de l'appli, lisibles ici : lecture, organisation, notes du jour…
---        Données de santé (sport, sommeil, cuisine, cycle) : seulement avec un accord donné à part. d.sante = {ok, at} garde ce choix et sa date.
+--        Santé (sport, sommeil, cuisine, cycle) et Spiritualité : chacune seulement avec son accord, donné à part. d.accords garde ces choix et leur date.
 -- priv = Argent, Spiritualité et cycle, verrouillés sur l'appareil AVANT l'envoi : illisibles ici, même pour Darius.
 -- cle  = la clé qui ouvre priv, elle-même verrouillée avec le mot de passe de la personne. kid = son empreinte.
 -- L'appli ne lit jamais la table directement : elle passe par les fonctions ci-dessous, chacun ne voit que sa ligne.
@@ -37,7 +37,7 @@ end $$;
 
 -- Enregistrer. base = la version que cet appareil connaît (0 = première fois).
 -- priv null = cet appareil n'a pas la clé : on garde ce qui est déjà là. cle non null = nouvelle clé choisie par la personne.
--- oubli = l'accord santé vient d'être retiré : la version d'avant est effacée aussi.
+-- oubli = un accord vient d'être retiré : la version d'avant est effacée aussi.
 -- Réponses : {ok, rev, at} · {conflit, nom, at} (un autre appareil a écrit depuis : rien n'est remplacé)
 --            {verrou} (la clé a changé sur un autre appareil) · {pleine} (plus de place)
 create or replace function public.sauv_put(base bigint, d text, priv text, kid text, cle text, nom text, qui text, force boolean default false, oubli boolean default false)

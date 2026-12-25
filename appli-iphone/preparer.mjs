@@ -25,6 +25,10 @@ page = remplace(page, '<link rel="preconnect" href="https://fonts.googleapis.com
 page = page.replace(/<link href="https:\/\/fonts\.googleapis\.com\/css2[^>]+>/, '<link href="polices/texte.css" rel="stylesheet">');
 page = page.replace(/<link rel="(apple-touch-icon|icon|manifest)"[^>]*>/g, '');
 page = remplace(page, '</title>', `</title>\n<script>window.PRIMUS_REEL=${reel}</script><script src="capacitor.js"></script><script src="natif.js"></script>`);
+// Règles Apple. 5.1.1 : le compte est proposé, pas imposé. 3.1.1 et 2.5.19 : les codes personnels (créateur, Premium offert) ne sont pas dans l'appli, même cachés.
+page = remplace(page, 'const COMPTE_OBLIGE=true;', 'const COMPTE_OBLIGE=false;');
+page = page.replace(/^case 'own(Tap|Ok)':.*\n/gm, '').replace(/(OWN_H=')[^']*'/, "$1'").replace(/(VIP_H=\[)[^\]]*\]/, '$1]');
+if (/case 'own(Tap|Ok)'|OWN_H='\w|VIP_H=\['/.test(page)) throw new Error('Un code personnel est resté dans la page');
 if (essai) page = remplace(page, 'window.__primusOK=true;', readFileSync(new URL('diag.js', ici), 'utf8') + 'window.__primusOK=true;');
 if (page.includes('fonts.googleapis.com')) throw new Error('index.html appelle encore Google Fonts');
 // Un nouveau fichier .js chargé par la page doit être ajouté à la liste ci-dessus, sinon il manquerait dans l'appli.

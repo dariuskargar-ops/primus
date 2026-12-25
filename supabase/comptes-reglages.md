@@ -1,7 +1,7 @@
 # Comptes Primus par e-mail : le pas-à-pas
 
 À faire par Darius, une seule fois, dans cet ordre, sur ordinateur. Remplacer `MON-DOMAINE.fr` par le vrai nom.
-La clé Resend se copie directement de Resend vers Supabase, jamais dans un message.
+Ne jamais envoyer une clé ou un mot de passe dans un message.
 
 ## 1. Acheter le nom de domaine (OVHcloud)
 Chercher le nom, prendre le `.fr` seul. Pas d'hébergement, pas d'e-mail Pro ou Exchange, pas d'autre extension.
@@ -26,18 +26,13 @@ Espace client > Noms de domaine > `MON-DOMAINE.fr` > Zone DNS > Ajouter une entr
 - Ne pas toucher aux lignes déjà là.
 - Dans Resend, cliquer sur Verify. Ça peut prendre de quelques minutes à quelques heures. Attendre « Verified ».
 
-## 4. Créer la clé Resend et la coller dans Supabase
-1. Resend > API Keys > Create : nom `Supabase`, droit **Sending access**. La clé ne s'affiche qu'une fois.
-2. Supabase > Authentication > Email > SMTP Settings, activer le SMTP personnalisé :
+## 4. Relier Resend à Supabase
+1. Resend > Settings > Integrations > **Connect to Supabase**, se connecter, choisir le projet Primus.
+2. Choisir le domaine, cliquer sur **Add API Key** : Resend crée la clé tout seul, rien à copier.
+3. Sender name : `Primus`, puis **Configure SMTP Integration**.
+4. Supabase > Authentication > Rate Limits : e-mails par heure à `100` (25 à 30 par défaut). Resend gratuit s'arrête à 100 e-mails par jour.
 
-| Champ | Valeur |
-|---|---|
-| Sender email | `bonjour@MON-DOMAINE.fr` |
-| Sender name | `Primus` |
-| Host | `smtp.resend.com` |
-| Port | `465` |
-| Username | `resend` |
-| Password | la clé Resend |
+Si ça bloque, à la main dans Supabase > Authentication > Email > SMTP Settings : host `smtp.resend.com`, port `465`, username `resend`, password = une clé créée dans Resend > API Keys (droit « Sending access »), sender `bonjour@MON-DOMAINE.fr`, nom `Primus`.
 
 ## 5. Mettre les textes des e-mails
 Supabase > Authentication > Email > Templates. L'appli demande un code, pas un lien : remplacer tout le texte des deux modèles.

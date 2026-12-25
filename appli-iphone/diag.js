@@ -2,6 +2,7 @@
    1re ouverture : fait l'inscription toute seule et demande les rappels (ParcoursTests.swift répond « Autoriser »).
    Ouvertures suivantes : vérifie que tout est resté, puis montre les écrans un par un. Résultats dans le journal, lignes « DIAG ». */
 (() => {
+  localStorage['primus-compte'] ||= JSON.stringify({ pl: Date.now() + 864e5 }); // « Plus tard » à la création du compte : l'essai n'a pas de serveur
   document.head.insertAdjacentHTML('beforeend', '<style>#bgfx,#bgfx::before,#bgfx::after{animation:none!important}</style>'); // la machine d'essai dessine lentement
   const dis = t => console.log('DIAG ' + t), pause = ms => new Promise(r => setTimeout(r, ms));
   const note = t => { dis(t); localStorage.diag = (localStorage.diag || '') + new Date().toISOString().slice(11, 19) + ' ' + t + ' | ' }; // relu à la réouverture : le journal du 1er lancement n'est pas gardé
@@ -49,6 +50,7 @@
       await COFFRE.del(i);
       return lu === k && await COFFRE.get(i) === null;
     });
+    await controle('compte et sauvegarde chargés', () => !!window.SAUV);
     await controle('police Archivo', async () => (await document.fonts.load('800 20px Archivo')).length > 0);
     await controle('livre entier sans réseau', async () => (await fetch('livres/ble.json')).ok);
     await controle('le site répond à l’appli', async () => (await (await fetch(SITE + '?b=' + Date.now(), { cache: 'no-store' })).text()).includes('id="brief"'));

@@ -12,7 +12,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   essai:
-    runs-on: macos-26-intel # les machines « arm64 » manquent chez GitHub en décembre 2026
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [macos-15-intel, macos-26]
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 45
     defaults:
       run:
@@ -30,18 +34,23 @@ jobs:
         timeout-minutes: 20
         run: |
           set -o pipefail
+          [ -d /Applications/Xcode_26.3.app ] && echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV" && export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
           xcodebuild -version
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl list runtimes
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if ('iOS-18' in k or not any('iOS-18' in q for q in d) and 'iOS' in k) for x in d[k] if x['name'] in ('iPhone 16', 'iPhone 17')][-1])")
           echo "ID=$ID" >> "$GITHUB_ENV"
           xcodebuild build-for-testing -project ios/App/App.xcodeproj -scheme App -destination "id=$ID" -derivedDataPath build -clonedSourcePackagesDirPath briques -disableAutomaticPackageResolution CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*App/App|BUILD"
       - name: Allumer l'iPhone simulé
         timeout-minutes: 8
-        run: xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" | tail -2
+        run: |
+          xcrun simctl boot "$ID"
+          xcrun simctl bootstatus "$ID" | tail -2
+          xcrun simctl spawn "$ID" defaults write com.apple.Accessibility ReduceMotionEnabled -int 1 # moins d'animations : la machine d'essai est lente
       - name: Première ouverture, inscription et rappels
         timeout-minutes: 10
         run: |
           set -o pipefail
-          xcodebuild test-without-building -project ios/App/App.xcodeproj -scheme App -destination "id=$ID" -resultBundlePath essai.xcresult -derivedDataPath build -clonedSourcePackagesDirPath briques -disableAutomaticPackageResolution 2>&1 | tee -a xcodebuild.log | grep -E "error:|Test Case|TEST"
+          xcodebuild test-without-building -project ios/App/App.xcodeproj -scheme App -destination "id=$ID" -resultBundlePath essai.xcresult -derivedDataPath build -clonedSourcePackagesDirPath briques -disableAutomaticPackageResolution 2>&1 | tee -a xcodebuild.log | grep -E "error:|Test Case|TEST" || { tail -60 xcodebuild.log; exit 1; }
       - name: Réouverture, contrôles et captures
         if: success() || failure()
         timeout-minutes: 6
@@ -67,6 +76,6 @@ jobs:
         if: always()
         timeout-minutes: 4
         with:
-          name: captures
+          name: captures-${{ matrix.machine }}
           path: appli-iphone/captures
           retention-days: 14

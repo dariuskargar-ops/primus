@@ -1,0 +1,6 @@
+node_modules
+www
+build
+captures
+essai.xcresult
+xcodebuild.log

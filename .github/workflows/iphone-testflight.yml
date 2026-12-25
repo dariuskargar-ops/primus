@@ -1,0 +1,50 @@
+name: Appli iPhone, envoi vers TestFlight
+# Construit la VRAIE appli et l'envoie à Apple (TestFlight). À la main uniquement, depuis main.
+# Pas encore essayé : il faut d'abord le compte développeur Apple et les 4 secrets (voir appli-iphone/LISEZMOI.md).
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  envoyer:
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: appli-iphone
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: node preparer.mjs --reel && npx cap sync ios
+      - name: Construire
+        run: |
+          xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Primus.xcarchive" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Signer et envoyer à Apple
+        env:
+          CLE: ${{ secrets.APPLE_CLE_P8 }}
+          CLE_ID: ${{ secrets.APPLE_CLE_ID }}
+          EMETTEUR: ${{ secrets.APPLE_EMETTEUR_ID }}
+          EQUIPE: ${{ secrets.APPLE_EQUIPE_ID }}
+        run: |
+          printf '%s\n' "$CLE" > "$RUNNER_TEMP/cle.p8"
+          cat > "$RUNNER_TEMP/envoi.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$EQUIPE</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Primus.xcarchive" -exportPath "$RUNNER_TEMP/envoi" \
+            -exportOptionsPlist "$RUNNER_TEMP/envoi.plist" -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/cle.p8" -authenticationKeyID "$CLE_ID" -authenticationKeyIssuerID "$EMETTEUR"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/cle.p8"

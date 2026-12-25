@@ -1,0 +1,43 @@
+name: Appli iPhone, essai
+# Construit l'appli iPhone et la joue sur un iPhone simulé (gratuit, le dépôt est public).
+# Version d'essai : elle n'écrit jamais dans la vraie base.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['appli-iphone/**', 'index.html', 'lecture.js', 'sauvegarde.js', '.github/workflows/iphone-essai.yml']
+permissions:
+  contents: read
+concurrency:
+  group: iphone-essai-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: appli-iphone
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: node preparer.mjs --essai && npx cap sync ios
+      - name: Parcours sur un iPhone simulé
+        run: |
+          xcodebuild -version
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          set -o pipefail
+          xcodebuild test -project ios/App/App.xcodeproj -scheme App -destination "id=$ID" -resultBundlePath essai.xcresult -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild.log | grep -E "error:|CONTROLE|Test Case|Assertion|BUILD|TEST|failed" 
+      - name: Captures d'écran
+        if: always()
+        run: |
+          xcrun xcresulttool export attachments --path essai.xcresult --output-path captures || true
+          tail -c 200000 xcodebuild.log > captures/journal.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures
+          path: appli-iphone/captures
+          retention-days: 14

@@ -11,6 +11,8 @@ L'adresse ne change jamais. Parle à Darius en français simple, phrases courtes
 ## 1. Avant de coder
 - Repars du dernier `main` (`git fetch origin main`) : une tâche écrit chaque jour le bloc du brief Actu dans `index.html`.
 - Ne touche jamais au bloc entre `<!--BRIEF-START-->` et `<!--BRIEF-END-->`.
+- `brief.json` contient la même édition que ce bloc : ne le modifie pas non plus.
+- L'appli iPhone (`appli-iphone/`) copie `index.html`. Un nouveau fichier `.js` se déclare dans `appli-iphone/preparer.mjs`. `isNat` = on est dans l'appli.
 - Travaille sur une branche, jamais directement sur `main`.
 
 ## 2. Données des testeurs : règle absolue

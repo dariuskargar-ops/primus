@@ -25,6 +25,15 @@
     },
   };
 
+  // Clé des sujets verrouillés (sauvegarde.js), dans le trousseau iCloud : un nouvel iPhone du même compte Apple la retrouve.
+  // sync : copiée par iCloud ; access 0 : lisible dès que l'iPhone est déverrouillé (une option « cet iPhone seulement » empêcherait la copie).
+  const Coffre = plugin('SecureStorage'), entree = i => ({ prefixedKey: 'primus-cle-' + i, sync: true });
+  window.COFFRE = {
+    async get(i) { return (await Coffre.internalGetItem(entree(i))).data ?? null },
+    async set(i, k) { await Coffre.internalSetItem({ ...entree(i), data: k, access: 0 }) },
+    async del(i) { await Coffre.internalRemoveItem(entree(i)) },
+  };
+
   // Safari sur iPhone ne sait pas vibrer : les vibrations déjà prévues dans l'appli passent par l'iPhone
   Object.defineProperty(navigator, 'vibrate', { value: v => {
     if (Array.isArray(v) && v.length > 1) Vibre.notification({ type: 'SUCCESS' }).catch(() => {});

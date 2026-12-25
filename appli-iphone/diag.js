@@ -35,6 +35,13 @@
     });
     await controle('partage d’un fichier', () => navigator.canShare({ files: [new File(['x'], 'x.ics', { type: 'text/calendar' })] }));
     await controle('lecture à voix haute', () => 'speechSynthesis' in window);
+    await controle('trousseau', async () => {
+      const i = 'e'.repeat(32), k = btoa('k'.repeat(32));
+      await COFFRE.set(i, k);
+      const lu = await COFFRE.get(i);
+      await COFFRE.del(i);
+      return lu === k && await COFFRE.get(i) === null;
+    });
     await controle('police Archivo', async () => (await document.fonts.load('800 20px Archivo')).length > 0);
     await controle('livre entier sans réseau', async () => (await fetch('livres/ble.json')).ok);
     await controle('le site répond à l’appli', async () => (await (await fetch(SITE + '?b=' + Date.now(), { cache: 'no-store' })).text()).includes('id="brief"'));

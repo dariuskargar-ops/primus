@@ -200,19 +200,19 @@ nav.tabs button{display:grid;justify-items:center;gap:2px;padding:6px 2px;font-s
 nav.tabs button svg{width:24px;height:24px}
 nav.tabs button.on{color:var(--acc)}
 /* place de la barre (Réglages, st.nav) : g = colonne à gauche (par défaut), d = colonne à droite, b = barre du bas + Menu.
-   --rw = largeur de la colonne, --gx = marge de la page, --edge = décalage de la colonne sur grand écran */
-:root{--gx:16px;--rw:68px;--edge:max(0px,(100vw - 588px)/2)}
+   --rw = largeur de la colonne, toujours collée au bord de l'écran, --gx = marge de la page */
+:root{--gx:16px;--rw:68px}
 :root[data-nav=g],:root[data-nav=d]{--gx:14px}
 [data-nav=g] #app,[data-nav=d] #app{max-width:588px;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
 [data-nav=g] #app{padding-left:calc(var(--rw) + var(--gx))}[data-nav=d] #app{padding-right:calc(var(--rw) + var(--gx))}
 [data-nav=g] .toast,[data-nav=d] .toast{bottom:calc(28px + env(safe-area-inset-bottom))}
 [data-nav=g] .top .lg,[data-nav=d] .top .lg{display:none}
-nav.rail{top:0;display:block;width:calc(var(--rw) + var(--edge));padding:calc(env(safe-area-inset-top) + 13px) 0 calc(12px + env(safe-area-inset-bottom));border:0;background:var(--card);background:color-mix(in srgb,var(--card) 82%,var(--bg));-webkit-backdrop-filter:none;backdrop-filter:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+nav.rail{top:0;display:block;width:var(--rw);padding:calc(env(safe-area-inset-top) + 13px) 0 calc(12px + env(safe-area-inset-bottom));border:0;background:var(--card);background:color-mix(in srgb,var(--card) 82%,var(--bg));-webkit-backdrop-filter:none;backdrop-filter:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 nav.rail::-webkit-scrollbar{display:none}
-[data-nav=g] nav.rail{right:auto;padding-left:var(--edge)}[data-nav=d] nav.rail{left:auto;padding-right:var(--edge)}
+[data-nav=g] nav.rail{right:auto}[data-nav=d] nav.rail{left:auto}
 nav.rail #tabs{display:flex;flex-direction:column;gap:12px;min-height:100%}
 nav.rail .lg{width:34px;height:34px;flex:none;margin:0 auto}
-nav.rail #tabs>div{display:grid;grid-auto-flow:row;gap:4px;flex:none}nav.rail #tabs>.pl{margin-top:auto}
+nav.rail #tabs>div{display:grid;grid-auto-flow:row;gap:4px;flex:none}nav.rail #tabs>div+div{border-top:1px solid var(--line);padding-top:12px}
 nav.rail button{align-content:center;gap:3px;width:100%;min-height:62px;padding:0;line-height:1.2}
 nav.rail button span{padding:0 2px}
 nav.rail i{position:relative;width:42px;height:42px;border-radius:50%;display:grid;place-items:center}
@@ -517,6 +517,19 @@ details.card.slc{padding:6px 16px}details.card.slc[open]{padding-bottom:16px}.sl
 [data-nav=g] .big1 .n b,[data-nav=d] .big1 .n b{font-size:56px}[data-nav=g] .card>.row,[data-nav=d] .card>.row{flex-wrap:wrap}
 [data-nav=g] .kg b,[data-nav=d] .kg b{font-size:22px}}
 .vipc{position:relative;overflow:hidden;border-radius:20px;background:#8c97ff;color:#0d0d0f;aspect-ratio:162/84;padding:20px;margin-bottom:12px;display:flex;flex-direction:column;font-weight:600}.vipc svg{position:absolute;inset:0 0 0 28px;width:100%;height:100%}.vipc>*:not(svg){position:relative}.vipc b{font-size:42px;line-height:1.1;letter-spacing:-.04em;font-weight:700;margin-bottom:auto;margin-top:4px}
+/* grand écran (Mac, iPad couché) : barre large avec les noms, page sur 2 colonnes (#view .wl et .wr, posées par wide()). Le téléphone n'est pas concerné. */
+@media (min-width:1024px) and (min-height:500px){
+:root[data-nav]{--gx:32px;--sx:max(var(--gx),(100vw - var(--rw) - 1240px)/2)}:root[data-nav=g],:root[data-nav=d]{--rw:220px}:root[data-nav=b]{--rw:0px}
+:root[data-nav] #app{max-width:none;padding-top:14px;padding-left:var(--sx);padding-right:var(--sx)}
+:root[data-nav=g] #app{padding-left:calc(var(--rw) + var(--sx))}:root[data-nav=d] #app{padding-right:calc(var(--rw) + var(--sx))}
+nav.rail{padding:20px 14px}nav.rail #tabs{gap:14px}nav.rail .lg{width:40px;height:40px;margin:0 0 4px 8px}nav.rail #tabs>div+div{padding-top:14px}
+nav.rail button,nav.rail .many button{grid-template-columns:auto minmax(0,1fr);justify-items:start;align-items:center;gap:12px;min-height:50px;padding:4px 8px;border-radius:14px;font-size:15px;text-align:left}
+nav.rail button i,nav.rail .many i{width:38px;height:38px}nav.rail button.on,nav.rail button:hover{background:var(--line)}
+.cz{--gx:16px;margin:0 0 12px}.wcol{margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+#view.solo{max-width:680px;margin:0 auto}
+#sheet{align-items:center}#sheet .box{max-width:600px;max-height:88vh;border-bottom:1px solid var(--line);border-radius:24px;padding:20px 24px 24px}#sheet.full .box{max-width:720px}
+}
+@media (min-width:1024px) and (max-height:760px){nav.rail button,nav.rail .many button{min-height:42px}nav.rail button i,nav.rail .many i{width:32px;height:32px}}
 </style>
 <style id="splash-css">
 /* animation d'ouverture : environ 1,6 s, un tap pour passer, rien si le téléphone demande moins d'animations */
@@ -2937,7 +2950,7 @@ window.PRIMUS={off:inFrame,ouvert:COMPTES,url:SB_URL,key:SB_KEY,st:()=>st,esc:x=
 function bkLoad(o){if(st.onb)try{localStorage.setItem(KEY+'-avant',JSON.stringify(st))}catch(e){}st=fix(o);st.onb=true;migrate();save();applyTheme();tab='today';$('#onb').classList.remove('open');render();toast('Sauvegarde restaurée, bon retour '+(st.user.f||''));if(canStore)setTimeout(()=>location.reload(),1200)}
 let lireOn=false;function lLire(){if(lireOn)return;lireOn=true;const f=['livres/catalogue.js?v=2','lecture.js?v=2'],n=()=>{const u=f.shift();if(!u)return;const x=document.createElement('script');x.src=u;x.onload=n;x.onerror=()=>{x.remove();lireOn=false};document.head.append(x)};n()}
 /* étagère : les livres finis, le plus récent à droite, puis le livre en cours en pointillés */
-function lShelfView(){const L=st.lect,n=L.done.length;if(!n&&!L.book)return '';let w=0,A=[];const W=Math.min(innerWidth-(navP()==='b'?0:64),520)-60-(L.book?40:0);for(let i=n-1;i>=0;i--){const x=L.done[i],q=Math.round(Math.max(28,Math.min(56,22+(+x.p||200)/12)));if(w+q+4>W)break;w+=q+4;A.unshift([x,q,i%4])}
+function lShelfView(){const L=st.lect,n=L.done.length;if(!n&&!L.book)return '';let w=0,A=[];const W=Math.min(WQ.matches?(innerWidth-304)/2:innerWidth-(navP()==='b'?0:64),520)-60-(L.book?40:0);for(let i=n-1;i>=0;i--){const x=L.done[i],q=Math.round(Math.max(28,Math.min(56,22+(+x.p||200)/12)));if(w+q+4>W)break;w+=q+4;A.unshift([x,q,i%4])}
 const hs=s=>[...String(s)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),bk=(x,q,c,i)=>`<div class="bk ${c}" style="--i:${i};width:${q}px;height:${138+hs(x.t)%50}px"><span data-user>${esc(x.t)}</span></div>`;
 return `<section class="big1"><h2 style="font-size:26px">${n?`${n} livre${n>1?'s':''} lu${n>1?'s':''}`:'Ton premier livre'}</h2><div class="shf">${A.map(([x,q,c],i)=>bk(x,q,'c'+c,i)).join('')}${L.book?bk(L.book,36,'now',A.length):''}</div>${L.book?`<p class="mute sm" style="margin:8px 0 0">En pointillés : ton livre en cours. Finis-le pour le ranger ici.</p>`:''}</section>`}
 V.lecture=()=>{const L=st.lect,d=dk(),b=L.book,idx=Math.max(0,dayDiff('2026-11-01',d));
@@ -3531,7 +3544,7 @@ return h};
 const NAVP={g:'À gauche',d:'À droite',b:'En bas'},navP=()=>NAVP[st.nav]?st.nav:'g';
 function barTabs(){return [['today','Accueil'],['stats','Rapports'],...st.pillars.slice(0,2).map(p=>[p,pName(p)])]}
 function navTabs(){return [['today','Accueil'],...st.pillars.map(p=>[p,pName(p)]),...(calPil()?[]:[['revisions','Calendrier']]),...(inFrame?[]:[['amis','Amis']]),['stats','Rapports']]}
-/* colonne (gauche ou droite) : Accueil et Rapports en haut, tous les piliers en bas près du pouce, puis Amis. L'anneau = la note du jour du pilier. */
+/* colonne (gauche ou droite) : Accueil et Rapports, tous les piliers juste dessous (sans grand vide, demande de Darius du 25/12), puis Amis. L'anneau = la note du jour du pilier. */
 function railBtn([t,n],v){const p=st.pillars.includes(t);return `<button class="${tab===t?'on':''}" data-act="tab" data-t="${t}"${tab===t?' aria-current="page"':''}${p&&v!==null?` aria-label="${esc(n)}, ${v} sur 100"`:''}><i>${p?`<svg class="rr" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/>${v?`<circle class="v" cx="24" cy="24" r="22" pathLength="100" stroke-dasharray="${v} 100"/>`:''}</svg>`:''}${ICO[t]}</i><span>${esc(n)}</span></button>`}
 function barDraw(){const m=navP(),e=$('#tabs'),nt=barTabs(),out=!nt.some(t=>t[0]===tab),d=dk();document.documentElement.dataset.nav=m;e.parentNode.classList.toggle('rail',m!=='b');e.classList.toggle('many',m!=='b'&&st.pillars.length>6);
 if(m==='b'){e.innerHTML=nt.map(t=>`<button class="${tab===t[0]?'on':''}" data-act="tab" data-t="${t[0]}">${ICO[t[0]]}<span>${esc(t[1])}</span></button>`).join('')+`<button class="${out?'on':''}" data-act="menu" aria-haspopup="dialog">${ICO.menu}<span>Menu</span></button>`;return}
@@ -3543,6 +3556,14 @@ function navAsk(nx){if(NAVP[st.nav]||!st.onb){if(nx)nx();return}if($('#navo'))re
 o.innerHTML=`<div role="radiogroup" aria-labelledby="navoh"><h1 id="navoh">Où veux-tu ta barre ?</h1><p class="mute">C’est avec elle que tu passes d’un pilier à l’autre.</p><div class="opts">${Object.entries(NAVP).map(([k,n])=>`<button role="radio" data-n="${k}">${navIc(k)}<div><b>${n}</b><span>${NAVD[k]}</span></div><i></i></button>`).join('')}</div><button class="btn wide" data-ok>C’est mon choix</button><p class="mute sm" style="text-align:center;margin-top:12px">Tu peux changer quand tu veux dans les Réglages.</p></div>`;
 const dr=()=>o.querySelectorAll('[data-n]').forEach(b=>{const y=b.dataset.n===v;b.classList.toggle('on',y);b.setAttribute('aria-checked',y)});dr();
 o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.n){v=b.dataset.n;dr();return}st.nav=v;save();o.remove();render();scrollTo(0,0);if(nx)nx()});document.body.appendChild(o)}
+/* grand écran : le titre et les conseils sur toute la largeur, puis 2 colonnes. WL = ce qui va à gauche (sinon : le premier bloc).
+   Sur téléphone, rien n'est déplacé. Le calendrier garde toute la largeur. */
+const WQ=matchMedia('(min-width:1024px) and (min-height:500px)');
+const WL={today:'.hero,.calh',stats:'.big1,.kg',argent:'section:first-of-type,.madd,[data-act=nospend]',actu:'section',settings:'section',lecture:'.big1,primus-livres,#lwk',spiritualite:'section:first-of-type,details.card'};
+function wide(){const v=$('#view'),w=v.querySelector('.wcol');if(w){w._k.forEach(e=>v.insertBefore(e,w));w.remove()}v.classList.remove('solo');
+if(!WQ.matches||tab==='revisions')return;const K=[...v.children],a=K.findIndex(e=>e.matches('section,.card')),B=a<0?[]:K.slice(a);if(B.length<2){v.classList.add('solo');return}
+const c=document.createElement('div'),l=document.createElement('div'),r=document.createElement('div');c.className='wcol';c._k=B;c.append(l,r);const L=B.filter((e,i)=>WL[tab]?e.matches(WL[tab]):!i);v.insertBefore(c,B[0]);B.forEach(e=>(L.includes(e)?l:r).append(e))}
+WQ.addEventListener('change',()=>{wide();drawCharts()});
 /* blocs repliables : chacun reste ouvert ou fermé comme tu l'as laissé (réglage d'affichage seulement, à part des données) */
 const noEmo=t=>t.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').replace(/\| +/,'|').trim();const UIK='primus-ui';let uiOpen={};try{uiOpen=JSON.parse(localStorage.getItem(UIK)||'{}')||{};for(const k in uiOpen){const z=noEmo(k);if(!(z in uiOpen))uiOpen[z]=uiOpen[k]}}catch(e){uiOpen={}}
 const dKey=el=>el.dataset.keep||(tab+'|'+((el.querySelector('summary')||{}).textContent||'').replace(/[0-9·,.€%]+/g,'').trim()).replace(/^.*$/s,noEmo);
@@ -3587,7 +3608,7 @@ const BKI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 const backHome=()=>navP()==='b'&&tab!=='revisions'&&tab!=='settings'&&!barTabs().some(x=>x[0]===tab)?`<button class="bkh" data-act="tab" data-t="today">${BKI}Accueil</button>`:'';
 function render(){ro.disconnect();if(tab!=='actu'){actuAt=0;if(ttsOn){try{speechSynthesis.cancel()}catch(e){}ttsOn=false}}freezePast();oRoll();fSync();setTimeout(ntSync,0);{const b=$('#bdot');if(b)b.hidden=!st.onb||st.updSeen===UPD[0].id}{const z=gelSync();if(z)setTimeout(()=>toast(z==='used'?'❄️ Un gel a protégé ta série : elle continue !':'❄️ Gel de série gagné : il protégera ta série si tu rates un jour'),1500)}{const g=checkUnlock();if(g)setTimeout(()=>toast('🔓 21 jours validés d’affilée : tu peux ajouter un pilier !'),300)}{const n=GD_ON?gdCheck():null;if(n)setTimeout(()=>{toast('🔓 Nouveau Gardien débloqué : '+n.n);if(!sv){gdV=n.k;openSheet('gd')}},900);else setTimeout(gdCel,700)}$('#dt').textContent=new Date().toLocaleDateString('fr-FR',{...(navP()==='b'?{weekday:'short'}:{}),day:'numeric',month:'short'});
 if(tab!=='today'&&tab!=='stats'&&tab!=='settings'&&tab!=='amis'&&tab!=='revisions'&&!st.pillars.includes(tab))tab='today';
-{const cb=$('#calb');if(cb)calTop=cb.scrollTop;}{const bx=tipBox(tab)+(PIL.some(x=>x.id===tab)?noteBox(tab):'');$('#view').innerHTML=tab==='revisions'?V[tab]()+bx:backHome()+bx+V[tab]()}keepOpen($('#view'));hSync();{const cb=$('#calb');if(cb){if(calTop===null){const ms=st.rev.slots.filter(x=>x.d>=revWeek&&x.d<addDays(revWeek,7)).map(x=>tm(x.t)).filter(v=>v!==null);calTop=Math.max(0,((ms.length?Math.min(...ms):480)-CAL0*60-30)/60*CALH)}cb.scrollTop=calTop}else calTop=null}
+{const cb=$('#calb');if(cb)calTop=cb.scrollTop;}{const bx=tipBox(tab)+(PIL.some(x=>x.id===tab)?noteBox(tab):'');$('#view').innerHTML=tab==='revisions'?V[tab]()+bx:backHome()+bx+V[tab]()}wide();keepOpen($('#view'));hSync();{const cb=$('#calb');if(cb){if(calTop===null){const ms=st.rev.slots.filter(x=>x.d>=revWeek&&x.d<addDays(revWeek,7)).map(x=>tm(x.t)).filter(v=>v!==null);calTop=Math.max(0,((ms.length?Math.min(...ms):480)-CAL0*60-30)/60*CALH)}cb.scrollTop=calTop}else calTop=null}
 barDraw();
 ['chS','chP','chM'].forEach(id=>{const c=document.getElementById(id);if(c)ro.observe(c)});drawCharts();fxAfter();if(typeof consShow==='function')consShow()}
 
@@ -3641,13 +3662,13 @@ function tourExplain(){const S=tourS[tourI];if(S.nav){tab=S.nav;render();window.
 function tourShow(){const o=$('#tour');if(!o||!tourS)return;const S=tourS[tourI];if(S.t&&S.t!==tab){tab=S.t;render();window.scrollTo(0,0)}
 const sp=o.querySelector('.tspot'),bb=o.querySelector('.tbub'),nb=o.querySelector('[data-tour=n]'),xb=o.querySelector('[data-tour=x]'),p=o.querySelector('p');
 const last=tourI===tourS.length-1;
-if(S.c){o.classList.add('b','c');p.textContent=S.x;nb.style.display='';nb.textContent=S.ok||'Suivant';xb.style.display=last?'none':'';xb.textContent=tourI===0?'Plus tard':'Passer';Object.assign(sp.style,{top:'50%',left:'50%',width:'0px',height:'0px'});bb.style.top='auto';bb.style.bottom='auto';bb.classList.remove('tup','tdn');return}
+if(S.c){bb.style.margin=bb.style.left='';o.classList.add('b','c');p.textContent=S.x;nb.style.display='';nb.textContent=S.ok||'Suivant';xb.style.display=last?'none':'';xb.textContent=tourI===0?'Plus tard':'Passer';Object.assign(sp.style,{top:'50%',left:'50%',width:'0px',height:'0px'});bb.style.top='auto';bb.style.bottom='auto';bb.classList.remove('tup','tdn');return}
 o.classList.remove('c');const e=tourEl(S.s);if(!e){tourNext();return}
 const fixed=!!e.closest('nav.tabs,header');if(fixed)e.scrollIntoView({inline:'center',block:'nearest'});else e.scrollIntoView({block:'center',behavior:'smooth'});
 o.classList.toggle('b',tourB);p.textContent=tourB?S.x:S.a;nb.style.display=tourB?'':'none';nb.textContent='Suivant';xb.style.display='';xb.textContent='Passer';
 setTimeout(()=>{const r=e.getBoundingClientRect(),H=innerHeight,W=innerWidth,pd=6;
 const t=Math.max(4,r.top-pd),l=Math.max(4,r.left-pd),w=Math.min(W-8,r.width+pd*2),h=Math.min(r.height+pd*2,H*.45);Object.assign(sp.style,{top:t+'px',left:l+'px',width:w+'px',height:h+'px'});
-const ax=l+w/2;
+const ax=l+w/2,bw=bb.offsetWidth;if(WQ.matches){bb.style.margin='0';bb.style.left=Math.max(16,Math.min(W-bw-16,ax-bw/2))+'px'}else bb.style.margin=bb.style.left='';
 if(t+h/2<H/2){bb.style.top=(t+h+16)+'px';bb.style.bottom='auto';bb.classList.add('tup');bb.classList.remove('tdn')}else{bb.style.bottom=(H-t+16)+'px';bb.style.top='auto';bb.classList.add('tdn');bb.classList.remove('tup')}const bl=bb.offsetLeft;bb.style.setProperty('--ax',Math.max(22,Math.min(bb.offsetWidth-22,ax-bl))+'px')},fixed?40:420)}
 function tourNext(){if(!tourS)return;tourB=false;tourI++;if(tourI>=tourS.length)tourEnd();else tourShow()}
 function tourEnd(){tourS=null;tourB=false;const o=$('#tour');if(o)o.classList.remove('on','b','c');if(tab!=='today'){tab='today';render()}window.scrollTo(0,0);if(st.onb&&!st.av&&!st.avL)setTimeout(()=>openSheet('av'),300)}
@@ -4651,7 +4672,7 @@ V.amis=()=>{setTimeout(()=>socSync(),0);
  if(inFrame)return `<section class="card"><p>Ouvre Primus depuis son icône pour voir tes amis.</p></section>`;
  if(st.soc&&st.soc.gone)return `<h2 class="ptitle">Amis</h2><section class="card"><h3>Ton profil n’existe plus</h3><p class="mute sm">Il a été supprimé du serveur. Tes données Primus, elles, sont intactes.</p><button class="btn wide" data-act="socReset" style="margin-top:10px">Créer un nouveau profil</button></section>`;
  if(!socOn()){const sug=socV.socH||(st.user.f||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9_.]/g,'').slice(0,20);
-  return `<h2 class="ptitle">Amis</h2>${pdWait('Crée ton profil ci-dessous : tes amis montent sur le podium avec toi.',1)}<section class="card"><h3>👥 Motivez-vous entre amis</h3><p class="sm mute" style="margin:4px 0 12px">Facultatif. Pas de messages, juste de quoi s'encourager.</p>
+  return `<h2 class="ptitle">Amis</h2>${pdWait('Crée ton profil : tes amis montent sur le podium avec toi.',1)}<section class="card"><h3>👥 Motivez-vous entre amis</h3><p class="sm mute" style="margin:4px 0 12px">Facultatif. Pas de messages, juste de quoi s'encourager.</p>
 <div class="sstep"><b>1</b><p>Choisis ton pseudo</p></div><div class="sstep"><b>2</b><p>Ajoute tes amis avec le leur</p></div><div class="sstep"><b>3</b><p>Validez vos journées : votre série à deux grandit 🔥</p></div>
 <label class="lab" style="margin-top:14px">Ton pseudo<input id="socH" maxlength="20" placeholder="ex. romane" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(sug)}"></label><p class="mute sm" style="margin-top:-4px">Lettres, chiffres, point ou _. Tes amis te trouvent avec.</p>
 <button class="chip ${socAge?'on':''}" data-act="socAge" style="margin:12px 0 4px">${socAge?'✓ ':''}J’ai 15 ans ou plus</button>

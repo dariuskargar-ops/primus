@@ -5,11 +5,17 @@
   document.head.insertAdjacentHTML('beforeend', '<style>#bgfx,#bgfx::before,#bgfx::after{animation:none!important}</style>'); // la machine d'essai dessine lentement
   const dis = t => console.log('DIAG ' + t), pause = ms => new Promise(r => setTimeout(r, ms));
   const note = t => { dis(t); localStorage.diag = (localStorage.diag || '') + new Date().toISOString().slice(11, 19) + ' ' + t + ' | ' }; // relu à la réouverture : le journal du 1er lancement n'est pas gardé
-  const visible = e => e.offsetParent && e.getBoundingClientRect().height > 0;
+  // visible = une personne pourrait le toucher : rien n'est posé devant
+  const visible = e => {
+    if (!e.offsetParent) return false;
+    e.scrollIntoView({ block: 'center' });
+    const r = e.getBoundingClientRect(), d = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return r.height > 0 && !!d && e.contains(d);
+  };
   const controle = async (nom, f) => { let v; try { v = await f() } catch (e) { v = 'erreur ' + (e && e.message || e) } dis((v === true ? 'OK ' : 'RATE ') + nom + (v === true ? '' : ' : ' + v)) };
 
-  // De l'écran du dessus à celui du dessous. Reprend où on en était si l'iPhone simulé, très lent, recharge la page en route.
-  const ETAPES = ['J’accepte', 'Oui, active', 'Plus tard', 'C’est mon choix', 'C’est parti', 'Continuer'];
+  // Reprend où on en était si l'iPhone simulé, très lent, recharge la page en route.
+  const ETAPES = ['J’accepte', 'C’est mon choix', 'Oui, active', 'Plus tard', 'C’est parti', 'Continuer'];
   const inscription = async () => {
     await pause(3000);
     for (let i = 0; i < 150 && !NT().on; i++) {
@@ -48,6 +54,7 @@
     await controle('le site répond à l’appli', async () => (await (await fetch(SITE + '?b=' + Date.now(), { cache: 'no-store' })).text()).includes('id="brief"'));
     dis('rappel suivant : ' + (L[0] ? new Date(L[0].at).toString().slice(0, 21) + ' ' + L[0].title : 'aucun'));
     document.querySelectorAll('#sheet.open [data-act=close]').forEach(b => b.click());
+    await controle('aucune fenêtre devant l’accueil', () => [...document.querySelectorAll('nav button')].some(visible));
     for (const t of ['today', 'sport', 'argent', 'actu', 'lecture', 'amis', 'reglages']) {
       if (t === 'reglages') { const b = [...document.querySelectorAll('button')].find(e => e.getAttribute('aria-label') === 'Réglages'); b && b.click() }
       else if (t === 'lecture') { st.pillars[2] = 'lecture'; tab = t; render() }

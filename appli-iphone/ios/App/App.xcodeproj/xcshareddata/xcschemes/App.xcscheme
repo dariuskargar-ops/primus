@@ -28,7 +28,7 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "09FF7EC6C64B0EF48C7DC75F"
+               BlueprintIdentifier = "FE51443EBE706985FC6B0AAC"
                BuildableName = "Essais.xctest"
                BlueprintName = "Essais"
                ReferencedContainer = "container:App.xcodeproj">
@@ -46,7 +46,7 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "09FF7EC6C64B0EF48C7DC75F"
+               BlueprintIdentifier = "FE51443EBE706985FC6B0AAC"
                BuildableName = "Essais.xctest"
                BlueprintName = "Essais"
                ReferencedContainer = "container:App.xcodeproj">

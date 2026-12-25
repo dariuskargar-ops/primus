@@ -8,7 +8,7 @@ permissions:
 jobs:
   envoyer:
     if: github.ref == 'refs/heads/main'
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 45
     defaults:
       run:

@@ -7,13 +7,13 @@
     "sync": "node preparer.mjs && cap sync ios"
   },
   "dependencies": {
-    "@capacitor/core": "^9.2.1",
-    "@capacitor/geolocation": "^9.0.1",
-    "@capacitor/haptics": "^9.0.0",
-    "@capacitor/ios": "^9.2.1",
-    "@capacitor/local-notifications": "^9.0.1"
+    "@capacitor/core": "^8",
+    "@capacitor/geolocation": "^8",
+    "@capacitor/haptics": "^8",
+    "@capacitor/ios": "^8",
+    "@capacitor/local-notifications": "^8"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.2.1"
+    "@capacitor/cli": "^8"
   }
 }

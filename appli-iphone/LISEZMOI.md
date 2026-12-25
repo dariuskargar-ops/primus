@@ -1,7 +1,7 @@
 # Primus pour iPhone
 
 L'appli iPhone affiche le même Primus que le site. La source reste `index.html` à la racine : `preparer.mjs` la copie dans l'appli, avec les livres et les polices.
-Techniquement : Capacitor 9, Xcode 27, iOS 16 minimum, iPhone seulement, en portrait. Identifiant Apple : `com.dariuskargar.primus` (plus modifiable après le premier envoi).
+Techniquement : Capacitor 8, Xcode 26, iOS 15 minimum, iPhone seulement, en portrait. Identifiant Apple : `com.dariuskargar.primus` (plus modifiable après le premier envoi).
 
 ## Ce qui change dans l'appli
 - `natif.js` relie Primus à l'iPhone : rappels, vibrations, localisation, couleur de l'heure en haut. Dans `index.html`, `isNat` dit si on est dans l'appli.
@@ -10,7 +10,7 @@ Techniquement : Capacitor 9, Xcode 27, iOS 16 minimum, iPhone seulement, en port
 - Un nouveau fichier `.js` chargé par `index.html` doit être ajouté à la liste de `preparer.mjs`.
 
 ## Construire
-Node 24 et Xcode 27.
+Node 24 et Xcode 26. (Capacitor 9 demande Xcode 27, dont les machines GitHub manquent en décembre 2026.)
 
     npm ci
     node preparer.mjs            # essai : n'écrit pas dans la vraie base (--reel pour la vraie appli)

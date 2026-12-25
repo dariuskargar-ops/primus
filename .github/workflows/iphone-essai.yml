@@ -37,6 +37,9 @@ jobs:
         run: |
           xcrun xcresulttool export attachments --path essai.xcresult --output-path captures || true
           tail -c 200000 xcodebuild.log > captures/journal.txt || true
+          # les captures en petit dans le journal, pour les voir sans télécharger l'archive
+          for f in captures/*.png; do sips -Z 1100 -s format jpeg -s formatOptions 45 "$f" --out p.jpg >/dev/null && base64 -i p.jpg | tr -d '\n' | fold -w 4000 | sed "s/^/CAPTURE $(basename "$f") /"; done || true
+          python3 -c "import json;[print('NOM',a['exportedFileName'],a['suggestedHumanReadableName']) for t in json.load(open('captures/manifest.json')) for a in t['attachments']]" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

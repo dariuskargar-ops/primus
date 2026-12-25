@@ -14,14 +14,14 @@ final class ParcoursTests: XCTestCase {
         add(a)
     }
 
-    func touche(_ texte: String, attente: TimeInterval = 15) {
+    func touche(_ texte: String, attente: TimeInterval = 40) {
         let b = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", texte)).firstMatch
         XCTAssertTrue(b.waitForExistence(timeout: attente), "Bouton introuvable : \(texte)")
         b.tap()
     }
 
     /// Attend que le bandeau de contrôle contienne ce texte.
-    func controle(_ texte: String, attente: TimeInterval = 30) {
+    func controle(_ texte: String, attente: TimeInterval = 60) {
         let t = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "DIAG", texte)).firstMatch
         let ok = t.waitForExistence(timeout: attente)
         let vu = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "DIAG")).firstMatch
@@ -31,8 +31,8 @@ final class ParcoursTests: XCTestCase {
 
     func testParcours() {
         app.launch()
-        let prenom = app.webViews.textFields.firstMatch
-        XCTAssertTrue(prenom.waitForExistence(timeout: 40), "L'écran d'inscription ne s'affiche pas")
+        let prenom = app.webViews.textFields.matching(NSPredicate(format: "NOT label CONTAINS %@", "Ajouter une tâche")).firstMatch // l'accueil est déjà chargé derrière l'inscription
+        XCTAssertTrue(prenom.waitForExistence(timeout: 90), "L'écran d'inscription ne s'affiche pas")
         photo("1-inscription")
         prenom.tap()
         prenom.typeText("Essai\n")

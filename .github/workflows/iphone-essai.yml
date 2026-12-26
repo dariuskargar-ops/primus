@@ -1,0 +1,80 @@
+name: Appli iPhone, essai
+# Construit l'appli iPhone et la joue sur un iPhone simulé (gratuit, le dépôt est public).
+# Version d'essai : elle n'écrit jamais dans la vraie base.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['appli-iphone/**', 'index.html', 'lecture.js', 'sauvegarde.js', '.github/workflows/iphone-essai.yml']
+permissions:
+  contents: read
+concurrency:
+  group: iphone-essai-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: macos-26-intel # les machines « arm64 » et macos-15 ne sont jamais attribuées en décembre 2026
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: appli-iphone
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: node preparer.mjs --essai && npx cap sync ios
+      - name: Télécharger les briques natives
+        run: for i in 1 2 3; do xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App -clonedSourcePackagesDirPath briques -disablePackageRepositoryCache && exit 0; sleep 5; done; exit 1
+      - name: Construire
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'] == 'iPhone 17'][-1])")
+          echo "ID=$ID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$ID" # il finit de démarrer pendant la fabrication
+          xcodebuild build-for-testing -project ios/App/App.xcodeproj -scheme App -destination "id=$ID" -derivedDataPath build -clonedSourcePackagesDirPath briques -disableAutomaticPackageResolution CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*App/App|BUILD"
+      - name: Première ouverture, inscription et rappels
+        timeout-minutes: 25 # la machine est lente, plus ou moins selon les fois
+        run: |
+          set -o pipefail
+          xcrun simctl bootstatus "$ID" | tail -1
+          xcodebuild test-without-building -project ios/App/App.xcodeproj -scheme App -destination "id=$ID" -resultBundlePath essai.xcresult -derivedDataPath build -clonedSourcePackagesDirPath briques -disableAutomaticPackageResolution 2>&1 | tee -a xcodebuild.log | grep -E "error:|Test Case|TEST" || { tail -60 xcodebuild.log; exit 1; }
+      - name: Réouverture, contrôles et captures
+        if: success() || failure()
+        timeout-minutes: 12
+        run: |
+          mkdir -p captures
+          xcrun simctl boot "$ID" 2>/dev/null || true
+          xcrun simctl bootstatus "$ID" | tail -1
+          for essai in 1 2 3; do
+            xcrun simctl terminate "$ID" com.dariuskargar.primus 2>/dev/null || true
+            xcrun simctl install "$ID" "$(ls -d build/Build/Products/*-iphonesimulator/App.app)" # une mise à jour par-dessus : les données restent
+            xcrun simctl launch --console-pty "$ID" com.dariuskargar.primus -AppleLanguages "(fr)" -AppleLocale fr_FR > appli.log 2>&1 &
+            for i in $(seq 1 150); do
+              sleep 2
+              for e in $(grep -o 'ECRAN [a-z]*' appli.log | tail -1 | cut -d' ' -f2); do [ -f "captures/$e.png" ] || xcrun simctl io "$ID" screenshot "captures/$e.png" >/dev/null 2>&1 || true; done
+              grep -q 'DIAG FIN\|failed to launch' appli.log && break
+            done
+            grep -q 'failed to launch' appli.log || break # l'iPhone simulé refuse parfois d'ouvrir une appli tant qu'il démarre
+            sleep 20
+          done
+          grep DIAG appli.log || tail -c 3000 appli.log
+          grep -q 'DIAG FIN' appli.log && ! grep -q 'DIAG RATE' appli.log
+      - name: Captures dans le journal
+        if: always()
+        timeout-minutes: 4
+        run: |
+          xcrun xcresulttool export attachments --path essai.xcresult --output-path captures/test || true
+          # un plantage pendant l'essai : qui, pourquoi, et où
+          for f in captures/test/*.ips; do [ -f "$f" ] && { echo "PLANTAGE $(head -1 "$f")"; tail -n +2 "$f" | python3 -c 'import json,sys;d=json.load(sys.stdin);t=d["threads"][d.get("faultingThread",0)];print("PLANTAGE",d.get("procName"),d.get("exception"),d.get("termination"));[print("PLANTAGE",d["usedImages"][x["imageIndex"]].get("name"),x.get("symbol")) for x in t["frames"][:15]]' || true; }; done
+          # en petit et en texte, pour les voir sans télécharger l'archive
+          for f in captures/*.png captures/test/*.png; do [ -f "$f" ] || continue; sips -Z 1300 -s format jpeg -s formatOptions 55 "$f" --out p.jpg >/dev/null; base64 -i p.jpg | tr -d '\n' | fold -w 4000 | sed "s/^/CAPTURE $(basename "$f") /"; echo; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 4
+        with:
+          name: captures
+          path: appli-iphone/captures
+          retention-days: 14

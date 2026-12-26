@@ -7,7 +7,7 @@ import { z } from "npm:zod";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const ORIGINS = ["https://dariuskargar-ops.github.io"];
+const ORIGINS = ["https://dariuskargar-ops.github.io", "capacitor://localhost"]; // le site, et l’appli iPhone
 const MAX_B64 = 2_000_000; // ~1,5 Mo d'image
 
 const Item = z.object({

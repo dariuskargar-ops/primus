@@ -1,0 +1,20 @@
+{
+  "name": "primus-iphone",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "www": "node preparer.mjs",
+    "sync": "node preparer.mjs && cap sync ios"
+  },
+  "dependencies": {
+    "@aparajita/capacitor-secure-storage": "8.0.1",
+    "@capacitor/core": "^8",
+    "@capacitor/geolocation": "^8",
+    "@capacitor/haptics": "^8",
+    "@capacitor/ios": "^8",
+    "@capacitor/local-notifications": "^8"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8"
+  }
+}

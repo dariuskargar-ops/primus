@@ -1,0 +1,14 @@
+{
+  "appId": "com.dariuskargar.primus",
+  "appName": "Primus",
+  "webDir": "www",
+  "backgroundColor": "#0d0d0f",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": true,
+    "allowsLinkPreview": false
+  },
+  "plugins": {
+    "LocalNotifications": { "presentationOptions": ["banner", "sound"] }
+  }
+}

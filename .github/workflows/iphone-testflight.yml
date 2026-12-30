@@ -18,6 +18,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Vérifier les 4 secrets Apple
+        env:
+          CLE: ${{ secrets.APPLE_CLE_P8 }}
+          CLE_ID: ${{ secrets.APPLE_CLE_ID }}
+          EMETTEUR: ${{ secrets.APPLE_EMETTEUR_ID }}
+          EQUIPE: ${{ secrets.APPLE_EQUIPE_ID }}
+        run: node verifier-cle.mjs
       - run: npm ci --no-audit --no-fund
       - run: node preparer.mjs --reel && npx cap sync ios
       - name: Télécharger les briques natives

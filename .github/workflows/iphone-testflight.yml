@@ -1,6 +1,6 @@
 name: Appli iPhone, envoi vers TestFlight
 # Construit la VRAIE appli et l'envoie à Apple (TestFlight). À la main uniquement, depuis main.
-# Pas encore essayé : il faut d'abord le compte développeur Apple et les 4 secrets (voir appli-iphone/LISEZMOI.md).
+# Fabrication essayée le 30/12/2026. Signature et envoi pas encore essayés : il faut le compte développeur Apple et les 4 secrets (voir appli-iphone/LISEZMOI.md).
 on:
   workflow_dispatch:
 permissions:

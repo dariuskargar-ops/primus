@@ -104,7 +104,7 @@ async function push(o){o=o||{};if(!S.m||S.out||S.w||busy||!P.st().onb||(S.cf&&!o
    ce qui a été ajouté des deux côtés est gardé des deux côtés. Sans état commun connu, on garde tout, rien n'est supprimé. */
 const JR=/^\d{4}-\d\d-\d\d$/,obj=x=>x&&typeof x==='object'&&!Array.isArray(x),
  /* un seul bloc : celui de cet appareil si les deux ont changé */
- BLOC=new Set(['theme','av','pillars','custom','org','user','sport.gym.cur','lect.prof','spi.cnt','rev.tm']),
+ BLOC=new Set(['theme','av','pillars','custom','org','user','sport.gym.cur','sport.cardio.cur','lect.prof','spi.cnt','rev.tm']),
  /* compteurs : ce qui a été ajouté de chaque côté s'additionne */
  SOMME=new Set(['lect.log.*','lect.mlog.*','lect.book.at','qfree.n','qfree.ok']),
  /* textes libres : les deux sont gardés, à la suite */

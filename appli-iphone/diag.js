@@ -16,7 +16,7 @@
   const controle = async (nom, f) => { let v; try { v = await f() } catch (e) { v = 'erreur ' + (e && e.message || e) } dis((v === true ? 'OK ' : 'RATE ') + nom + (v === true ? '' : ' : ' + v)) };
 
   // Reprend où on en était si l'iPhone simulé, très lent, recharge la page en route.
-  const ETAPES = ['J’accepte', 'C’est mon choix', 'Oui, active', 'Plus tard', 'C’est parti', 'Continuer'];
+  const ETAPES = ['J’accepte', 'C’est mon choix', 'Arrêter la visite', 'Oui, active', 'Plus tard', 'C’est parti', 'Continuer'];
   const inscription = async () => {
     await pause(3000);
     for (let i = 0; i < 150 && !NT().on; i++) {

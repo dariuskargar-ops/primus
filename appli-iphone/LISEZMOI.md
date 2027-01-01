@@ -22,5 +22,6 @@ Node 24 et Xcode 26. (Capacitor 9 demande Xcode 27, dont les machines GitHub man
 ## Envoyer sur TestFlight
 Workflow `iphone-testflight.yml`, à lancer à la main. Secrets GitHub à créer avant :
 `APPLE_CLE_P8`, `APPLE_CLE_ID`, `APPLE_EMETTEUR_ID` (App Store Connect > Utilisateurs et accès > Intégrations, clé avec l'accès Admin) et `APPLE_EQUIPE_ID` (page Adhésion du compte développeur).
+Le premier pas de l’envoi (`verifier-cle.mjs`) contrôle ces secrets en quelques secondes et dit en français lequel est faux.
 
 Polices Archivo, Inter et Literata : licence SIL Open Font 1.1.

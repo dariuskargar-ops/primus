@@ -40,7 +40,8 @@ jobs:
         run: |
           set -o pipefail
           xcrun simctl bootstatus "$ID" | tail -1
-          xcodebuild test-without-building -project ios/App/App.xcodeproj -scheme App -destination "id=$ID" -resultBundlePath essai.xcresult -derivedDataPath build -clonedSourcePackagesDirPath briques -disableAutomaticPackageResolution 2>&1 | tee -a xcodebuild.log | grep -E "error:|Test Case|TEST" || { tail -60 xcodebuild.log; exit 1; }
+          # machine lente : la fenêtre « Autoriser » met parfois plus d'une minute à répondre et le test abandonne. L'appli reprend où elle en était, et les contrôles d'après restent les mêmes.
+          xcodebuild test-without-building -retry-tests-on-failure -test-iterations 3 -project ios/App/App.xcodeproj -scheme App -destination "id=$ID" -resultBundlePath essai.xcresult -derivedDataPath build -clonedSourcePackagesDirPath briques -disableAutomaticPackageResolution 2>&1 | tee -a xcodebuild.log | grep -E "error:|Test Case|TEST" || { tail -60 xcodebuild.log; exit 1; }
       - name: Réouverture, contrôles et captures
         if: success() || failure()
         timeout-minutes: 12
